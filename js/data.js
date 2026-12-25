@@ -17,6 +17,9 @@ window.BDM = {
     mapQuery: '貝多媽媽 芽米寶貝 林口門市 文化三路一段468號'
   },
 
+  // 線上付款、會員查詢上線後改 true
+  live: { pay: false, member: false },
+
   cnyCutoff: '2027-01-28T23:59:00+08:00', // 年前冷凍宅配最後收單（暫定）
   deliveryAreas: '林口、龜山、新莊、泰山、五股、八里、蘆竹（南崁）',
 

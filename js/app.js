@@ -95,10 +95,10 @@
       </a>
       <div class="body">
         <div class="meta">${esc(p.brand||'貝多媽媽')}${p.age?'・'+esc(p.age):''}${p.season?'・'+esc(p.season):''}</div>
-        <h3><a href="products/${p.id}/">${esc(p.name)}</a>${p.todo?'<span class="todo-dot" title="價格或內容待店內核對"></span>':''}</h3>
+        <h3><a href="products/${p.id}/">${esc(p.name)}</a></h3>
         <div class="spec">${esc(p.spec)}</div>
-        <div class="price-row"><div class="price"><small>$</small>${money(lo)}${hi>lo?'<small> 起</small>':''}<small class="unit">／${esc(p.unit||'件')}</small>${p.list?`<del>$${money(p.list)}</del>`:''}</div>
-          ${fs.length>1?`<a class="add" href="products/${p.id}/" aria-label="選擇口味：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<button class="add" data-add="${p.id}" aria-label="加入購物車：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}</div>
+        <div class="price-row">${p.todo?`<div class="price ask">價格請洽門市</div><a class="add" href="products/${p.id}/" aria-label="查看：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<div class="price"><small>$</small>${money(lo)}${hi>lo?'<small> 起</small>':''}<small class="unit">／${esc(p.unit||'件')}</small>${p.list?`<del>$${money(p.list)}</del>`:''}</div>
+          ${fs.length>1?`<a class="add" href="products/${p.id}/" aria-label="選擇口味：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<button class="add" data-add="${p.id}" aria-label="加入購物車：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`}</div>
       </div>
     </article>`; };
   const wave = (color,flip) => `<svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" style="color:${color};${flip?'transform:scaleY(-1)':''}" aria-hidden="true"><path fill="currentColor" d="M0 24c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v24H0z"/></svg>`;
@@ -178,10 +178,10 @@
           <h2 class="rv">店裡的會員<br>線上直接接得上</h2>
           <p class="rv" style="color:var(--ink-2)">已經是門市會員？用 LINE 登入、驗證手機號碼，就會自動帶入你在店裡的會員資料。</p>
           <ul class="rv"><li>寄餐還剩幾包、什麼時候到期，手機就查得到</li><li>門市與官網點數合併，消費都算數</li><li>手機簡訊驗證才看得到，別人拿你電話也查不到</li></ul>
-          <a class="btn btn-line rv" href="member/">用 LINE 登入查詢</a>
+          ${D.live.member?`<a class="btn btn-line rv" href="member/">用 LINE 登入查詢</a>`:`<span class="btn btn-ghost rv" style="cursor:default">線上查詢即將開放</span>`}
         </div>
         <div class="phone rv">
-          <div class="hello">早安，芽芽會員</div><div class="who">王○○ 的寄餐</div>
+          <div class="hello">畫面示意</div><div class="who">王○○ 的寄餐</div>
           ${D.demoMember.keep.map(k=>`<div class="balance"><div class="row"><b>${esc(k.item)}</b><span class="left">${k.left}<small style="font-size:13px"> 包</small></span></div><div class="bar"><i style="width:${k.left/k.total*100}%"></i></div><div class="hint" style="margin-top:6px">到期 ${esc(k.exp)}</div></div>`).join('')}
           <div class="pts"><span>會員點數</span><b class="num">${D.demoMember.points} 點</b></div>
         </div>
@@ -257,7 +257,7 @@
           <div class="meta" style="color:var(--ink-3)">${esc(p.brand||'貝多媽媽')}</div>
           <h1>${esc(p.name)}</h1>
           <div class="spec">${esc(p.spec)}</div>
-          <div class="price"><small>$</small><span id="pdPrice">${money(priceOf(p,sel&&sel.code))}</span><small class="unit">／${esc(p.unit||'件')}</small>${p.list?`<del>$${money(p.list)}</del>`:''}</div>
+          ${p.todo?`<div class="price ask">價格請洽門市</div>`:`<div class="price"><small>$</small><span id="pdPrice">${money(priceOf(p,sel&&sel.code))}</span><small class="unit">／${esc(p.unit||'件')}</small>${p.list?`<del>$${money(p.list)}</del>`:''}</div>`}
           <p style="color:var(--ink-2);margin:18px 0 0">${esc(p.desc||c.desc)}</p>
           ${fs.length>1?`<div class="flv" role="radiogroup" aria-label="選擇口味"><div class="flv-h">選擇口味 <small>${fs.length} 種</small></div>${fs.map((f,i)=>`<label class="flv-o"><input type="radio" name="flv" value="${esc(f.code)}" ${i===0?'checked':''}><span><em>${esc(f.code)}</em>${esc(f.name)}${markHTML(f.mark)}${f.price&&f.price!==p.price?`<b class="num">$${f.price}</b>`:''}</span></label>`).join('')}</div>`:''}
           <div class="facts">
@@ -266,13 +266,12 @@
             <div><small>保存</small><b>${p.temp==='frozen'?'冷凍 −18°C':'常溫'}</b></div>
             <div><small>配送</small><b>${p.temp==='frozen'?'冷凍宅配／寄餐':'常溫宅配'}</b></div>
           </div>
-          <div class="buy-row">
+          ${p.todo?`<div class="buy-row"><a class="btn btn-rose" style="flex:1" href="tel:${D.store.phone.replace(/-/g,'')}">打電話問門市 ${esc(D.store.phone)}</a></div>`:`<div class="buy-row">
             <div class="qty"><button data-qd="-1" aria-label="減少">−</button><input id="qty" value="1" inputmode="numeric" aria-label="數量"><button data-qd="1" aria-label="增加">+</button></div>
             <button class="btn btn-rose" id="addBtn" style="flex:1">加入購物車</button>
-          </div>
+          </div>`}
           ${p.temp==='frozen'?`<div class="note">冷凍商品可以選「寄餐」：40 組贈 8 組，放門市冷凍庫分次拿，再送 3 次週四外送。</div>`:''}
           ${(p.cat==='meal'||p.cat==='adv')?`<div class="note" style="background:#fff;border:1.5px solid var(--line)"><b>小提醒</b><br>${esc(D.tips)}</div>`:''}
-          ${p.todo?`<div class="note" style="background:#F6EDE3">原型提示：這項商品的價格或內容為示意，上線前用店內菜單核對。</div>`:''}
         </div>
       </div>
       ${rel.length?`<div class="sec-head" style="margin-top:72px"><div><div class="en">You may also like</div><h2>同類推薦</h2></div></div><div class="grid">${rel.map(cardHTML).join('')}</div>`:''}
@@ -303,12 +302,13 @@
             <div class="field"><label for="f-date">希望到貨日</label><input id="f-date" type="date"></div>
             <div class="field"><label for="f-note">備註</label><textarea id="f-note" maxlength="200" placeholder="例如：送禮請不要放價格單"></textarea></div>
           </div>
-          <div class="panel"><h2><span class="n">3</span>付款方式</h2><div class="opts">
+          ${D.live.pay?`<div class="panel"><h2><span class="n">3</span>付款方式</h2><div class="opts">
             ${[['card','信用卡一次付清','Visa／Master／JCB，於綠界付款頁輸入，本站不經手卡號'],['atm','ATM 虛擬帳號','48 小時內轉帳，入帳後自動確認'],['linepay','LINE Pay','跳轉 LINE Pay 付款']].map(([k,t,n],i)=>`<label class="opt"><input type="radio" name="pay" value="${k}" ${i===0?'checked':''}><span><b>${t}</b><small>${n}</small></span></label>`).join('')}
           </div></div>
           <div class="panel"><h2><span class="n">4</span>電子發票</h2>
             <div class="field"><select id="f-inv" aria-label="發票類型"><option>會員載具（寄到 Email）</option><option>手機條碼載具</option><option>公司統編</option><option>捐贈發票</option></select></div>
-          </div>
+          </div>`:`<div class="panel" style="background:var(--butter-l);border-color:transparent"><h2><span class="n">3</span>送出訂單</h2>
+            <p style="margin:0;color:var(--ink-2)">線上付款準備中。填好資料後按「複製訂單」，貼到 LINE 傳給門市，或直接打電話，門市會跟你確認取貨與付款。</p></div>`}
         </div>
         <aside>
           <div class="panel" style="position:sticky;top:100px">
@@ -318,8 +318,9 @@
             <div class="sum-row"><span>小計</span><span class="num">$${money(subtotal())}</span></div>
             <div class="sum-row"><span>運費</span><span class="num" id="shipFee"></span></div>
             <div class="sum-row total"><span>合計</span><span class="num" id="grand"></span></div>
-            <button class="btn btn-rose btn-block" type="submit">前往付款</button>
-            <div class="secure"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>付款由綠界科技處理，全程 HTTPS 加密，本站不儲存卡號</div>
+            ${D.live.pay?`<button class="btn btn-rose btn-block" type="submit">前往付款</button>
+            <div class="secure"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>付款由綠界科技處理，全程 HTTPS 加密，本站不儲存卡號</div>`:`<button class="btn btn-rose btn-block" type="submit">複製訂單</button>
+            <a class="btn btn-ghost btn-block" style="margin-top:12px" href="tel:${D.store.phone.replace(/-/g,'')}">打電話訂購 ${esc(D.store.phone)}</a>`}
           </div>
         </aside>
       </form>
@@ -340,7 +341,13 @@
     const tel=$('#f-tel').value.trim(), name=$('#f-name').value.trim();
     if(!name){ $('#f-name').focus(); return toast('請填寫姓名'); }
     if(!/^09\d{8}$/.test(tel)){ $('#f-tel').focus(); return toast('手機格式是 09 開頭共 10 碼'); }
-    toast('原型展示：正式版會在這裡建立訂單並導向綠界付款頁');
+    if(D.live.pay) return toast('導向付款頁…');
+    const k=($('[name=ship]:checked')||{}).value, s=D.shipping[k]||{}, fee=feeFor(k);
+    const lines=cartItems().map(({p,q,f,price})=>`・${p.name}${f&&flavorsOf(p).length>1?`（${f.code} ${f.name}）`:''} × ${q}${p.unit||''}　$${money(price*q)}`);
+    const txt=['【貝多媽媽 訂單】',...lines,`小計 $${money(subtotal())}`,`取貨：${s.name||''}${fee?`（運費 $${fee}）`:''}`,`合計 $${money(subtotal()+fee)}`,'',`姓名：${name}`,`電話：${tel}`,
+      $('#f-addr')&&!$('#addrField').hidden&&$('#f-addr').value?`地址：${$('#f-addr').value}`:'',$('#f-date').value?`希望日期：${$('#f-date').value}`:'',$('#f-note').value?`備註：${$('#f-note').value}`:''].filter(Boolean).join('\n');
+    const done=()=>toast('已複製訂單，貼到 LINE 傳給門市就完成了');
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,()=>prompt('請複製以下訂單內容',txt)); else prompt('請複製以下訂單內容',txt);
   });
 
   // 會員：LINE 登入 → 手機 → 簡訊驗證碼 → 帶入門市會員資料（原型以示意資料展示）
@@ -348,6 +355,8 @@
     setMeta('會員中心｜貝多媽媽');
     const st=ss.get('bdm-auth',{step:'login'}), m=D.demoMember;
     const head=`<div class="auth-mark">${LOGO_MARK}</div>`;
+    if(!D.live.member) return `<div class="page"><div class="wrap auth">${head}<h1>會員線上查詢即將開放</h1><p style="color:var(--ink-2)">之後用 LINE 登入、驗證手機，就能查到門市會員點數與寄餐餘額。現在想查寄餐，請直接問門市。</p>
+      <div class="panel"><a class="btn btn-rose btn-block" href="tel:${D.store.phone.replace(/-/g,'')}">打電話問門市 ${esc(D.store.phone)}</a></div></div></div>`;
     if(st.step==='login') return `<div class="page"><div class="wrap auth">${head}<h1>會員登入</h1><p style="color:var(--ink-2)">門市會員第一次登入，驗證手機後會自動帶入店裡的資料</p>
       <div class="panel"><button class="btn btn-line btn-block" data-auth="line">使用 LINE 登入</button>
       <p class="hint" style="text-align:center;margin:14px 0 0">我們只會取得你的 LINE 顯示名稱與識別碼，不會取得好友名單或聊天內容</p></div></div></div>`;
