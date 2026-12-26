@@ -104,6 +104,8 @@ window.BDM = {
       desc: '蒸一下就能吃，早餐最省事。', flavors: [['M1','無糖無鹽饅頭'],['M2','無堅果饅頭',null,185],['M3','有堅果饅頭',null,189]] },
     { id: 'Z01', cat: 'snack', name: '袋熊走保溫保冷袋', spec: '單個', unit: '個', price: 250, temp: 'ambient', art: 'bag', age: '', brand: '芽米寶貝',
       desc: '寄餐外帶、出門裝副食品都好用。（門市加購價 $150）' },
+    { id: 'Z05', cat: 'snack', name: '芽米熊不織布提袋', spec: '單個', unit: '個', price: 25, temp: 'ambient', art: 'bag', age: '', brand: '芽米寶貝',
+      desc: '輕巧好收納，來店取貨、裝寶寶用品都方便。' },
 
     // ── 媽媽養生（自家，示意）──
     { id: 'mm-chicken', cat: 'mama', name: '滴雞精', spec: '10 入', unit: '盒', price: 980, temp: 'frozen', art: 'bottle', own: true, todo: true, age: '',
