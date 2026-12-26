@@ -20,6 +20,15 @@
   const api = (qs) => S.call('admin-api', {qs});
   const post = (body) => S.call('admin-api', {method:'POST', body});
 
+  // 自動更新：比對線上 admin/ver.json，版本不同就重新整理（打開訂單時先不動，等關掉再更新）
+  const MY_VER = (()=>{ const v=s=>{ const el=document.querySelector(`script[src*="${s}"],link[href*="${s}"]`); const u=el&&(el.src||el.href)||''; return (u.match(/[?&]v=([0-9a-f]+)/)||[])[1]||''; };
+    return v('js/admin.js')+v('css/admin.css')+v('js/session.js')+v('js/data.js'); })();
+  let pendingReload=false;
+  async function checkVersion(){
+    if(!MY_VER) return;
+    try{ const r=await fetch(new URL('admin/ver.json?t='+Date.now(),document.baseURI),{cache:'no-store'}); if(!r.ok) return;
+      const j=await r.json(); if(j.v&&j.v!==MY_VER){ if(cur) pendingReload=true; else location.reload(); } }catch(e){}
+  }
   const st = { me:null, tab:'orders', filter:'new', q:'', orders:[], counts:{}, lastNew:null, products:null };
 
   /* ───────── 開始 ───────── */
@@ -55,6 +64,7 @@
 
   /* ───────── 新訂單提醒（每 30 秒）───────── */
   async function poll(){
+    checkVersion();
     try{
       st.counts = await api('?op=counts');
       const n = st.counts.new||0;
@@ -123,7 +133,7 @@
     try{ cur=await api('?op=order&no='+encodeURIComponent(no)); renderOrder(); }
     catch(e){ box.innerHTML=`<div class="sh-top"><h2>${esc(no)}</h2><button class="sh-x" data-close>×</button></div><p class="center pad">${esc(e.message)}</p>`; }
   }
-  function closeSheet(){ const sh=$('#sheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden','true'); document.body.style.overflow=''; cur=null; }
+  function closeSheet(){ if(pendingReload) return location.reload(); const sh=$('#sheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden','true'); document.body.style.overflow=''; cur=null; }
   function actions(o){
     const ship=DELIVERY.includes(o.ship_method);
     const A=[];   // [到哪個狀態, 按鈕字, 樣式]
