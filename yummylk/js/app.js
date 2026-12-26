@@ -25,6 +25,16 @@
   const cartItems = () => Object.entries(cart).map(([key,q])=>{ const [id,code]=key.split('|'); const p=byId(id); return p&&{key,p,q,f:code?flavorOf(p,code):null,price:priceOf(p,code)}; }).filter(Boolean);
   const subtotal = () => cartItems().reduce((s,x)=>s+x.price*x.q,0);
   const hasFrozen = () => cartItems().some(x=>x.p.temp==='frozen');
+  /* 購物車數據（隱私權政策 /privacy/）：匿名代號＋加入／移除／進結帳；有登入的會員另外同步整份購物車 */
+  const SID = (()=>{ let v=store.get('bdm-sid',''); if(!/^[0-9a-f]{32}$/.test(v)){ const b=new Uint8Array(16); crypto.getRandomValues(b); v=[...b].map(x=>x.toString(16).padStart(2,'0')).join(''); store.set('bdm-sid',v); } return v; })();
+  let tq=[], tCart=false, tTimer=null;
+  function track(ev){ if(!S.on) return; if(ev) tq.push(ev); clearTimeout(tTimer); tTimer=setTimeout(flushTrack,1500); }
+  function flushTrack(){ if(!S.on||(!tq.length&&!tCart)) return; const a=S.auth.get();
+    const body={sid:SID, events:tq.splice(0,30)}; if(tCart&&a){ body.cart=Object.entries(cart).map(([k,q])=>{ const [p,f]=k.split('|'); return {p,f:f||null,q}; }); } tCart=false;
+    try{ fetch(`${S.url}/functions/v1/track`,{method:'POST',keepalive:true,headers:Object.assign({'Content-Type':'application/json'},a?{Authorization:'Bearer '+a.token}:{}),body:JSON.stringify(body)}).catch(()=>{}); }catch(e){}
+    if(tq.length) track(); }
+  addEventListener('pagehide',flushTrack);
+  const cartChanged=()=>{ tCart=true; track(); };
   function saveCart(bump){
     store.set('bdm-cart',cart);
     const n = cartItems().reduce((s,x)=>s+x.q,0), b=$('#cartBadge');
@@ -33,10 +43,11 @@
     renderDrawer();
     if(typeof updateListQty==='function') updateListQty();
   }
-  function add(id,q=1,code){ const p=byId(id); const fs=flavorsOf(p); if(!code&&fs.length===1) code=fs[0].code; if(soldOut(p,code)) return toast('這個品項目前售完'); const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; saveCart(true); toast(`已加入購物車：${p.name}${code&&fs.length>1?'・'+flavorOf(p,code).name:''}`); }
+  function add(id,q=1,code){ const p=byId(id); const fs=flavorsOf(p); if(!code&&fs.length===1) code=fs[0].code; if(soldOut(p,code)) return toast('這個品項目前售完'); const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; saveCart(true); track({k:'add',p:id,f:code||null,q}); cartChanged(); toast(`已加入購物車：${p.name}${code&&fs.length>1?'・'+flavorOf(p,code).name:''}`); }
   // 一次加多項（一週菜單用）：items = [[商品id, 數量, 口味代碼], ...]
-  function addMany(items){ let n=0; items.forEach(([id,q,code])=>{ const p=byId(id); if(!p||q<=0||p.todo||soldOut(p,code)) return; const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; n+=q; }); if(!n) return; saveCart(true); toast(`已把這週份量加入購物車，共 ${n} 組`); }
-  function setQty(id,q){ if(q<=0) delete cart[id]; else cart[id]=q; saveCart(); }
+  function addMany(items){ let n=0; items.forEach(([id,q,code])=>{ const p=byId(id); if(!p||q<=0||p.todo||soldOut(p,code)) return; const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; n+=q; track({k:'add',p:id,f:code||null,q}); }); if(!n) return; saveCart(true); cartChanged(); toast(`已把這週份量加入購物車，共 ${n} 組`); }
+  function setQty(id,q){ const was=cart[id]||0, d=Math.max(q,0)-was, [pid,fc]=id.split('|'); if(q<=0) delete cart[id]; else cart[id]=q; saveCart();
+    if(d) { track({k:d>0?'add':'remove',p:pid,f:fc||null,q:Math.abs(d)}); cartChanged(); } }
 
   function renderDrawer(){
     const items=cartItems(), sub=subtotal(), el=$('#drawerBody'), ft=$('#drawerFoot');
@@ -416,7 +427,7 @@
     try{
       const r=await S.call('order-create',{method:'POST',body:{
         items:cartItems().map(({p,q,f})=>({product_id:p.id,flavor_code:f?f.code:null,qty:q})),
-        ship_method:k,pay_method:($('[name=pay]:checked')||{}).value||'store',
+        sid:SID, ship_method:k,pay_method:($('[name=pay]:checked')||{}).value||'store',
         receiver_name:name,receiver_phone:tel,address:addrOn?addr:'',wish_date:$('#f-date').value||'',note:$('#f-note').value.trim()}});
       const items=cartItems(); cart={}; saveCart();
       ss.set('bdm-last-order',{no:r.order_no,total:r.total,pending:r.ship_fee_pending,ship:(D.shipping[k]||{}).name,items:items.map(({p,q,f})=>`${p.name}${f&&flavorsOf(p).length>1?'・'+f.name:''} × ${q}`)});
@@ -532,6 +543,20 @@
         <p><b>兒童遊戲區</b>：店裡有小朋友可以玩的遊戲區，大人慢慢挑、小孩也待得住。</p>
         <p>不確定寶寶該吃哪個系列，可以先用<a href="menu/" style="color:var(--rose-d);font-weight:700">一週菜單工具</a>排排看，或直接打電話問門市。</p>
       </div></section></div>`; };
+  V.privacy = () => { setMeta('隱私權政策｜貝多媽媽 芽米寶貝林口門市','貝多媽媽（芽米寶貝林口門市）官網如何收集、使用與保護你的個人資料。');
+    const sec=(t,b)=>`<h2 style="font-size:20px;margin:28px 0 8px">${t}</h2>${b}`;
+    return `<div class="page"><div class="wrap" style="max-width:760px"><div class="crumb"><a href="./">首頁</a> / 隱私權政策</div><h1>隱私權政策</h1>
+      <p style="color:var(--ink-2)">本網站由貝多行銷經營（芽米寶貝林口門市，${esc(D.store.address)}）。我們只收集提供服務需要的資料，不會賣給或交換給其他公司。最後更新：2026 年 12 月 27 日。</p>
+      ${sec('我們收集哪些資料',`<ul style="color:var(--ink-2)">
+        <li><b>LINE 登入</b>：你的 LINE 顯示名稱與 LINE 提供的使用者識別碼。我們拿不到你的好友名單、聊天內容或電話。</li>
+        <li><b>訂單</b>：收件人姓名、手機、地址或取貨門市、希望日期、備註、購買的商品與金額。</li>
+        <li><b>購物車</b>：每個瀏覽器會有一組隨機代號，記錄「加入購物車、進入結帳、送出訂單」與商品數量，用來統計商品熱度，不含姓名。如果你有用 LINE 登入，購物車內容會連同會員身分保存，門市看得到你放了哪些商品還沒結帳。</li>
+        <li>我們<b>不記錄</b>你瀏覽了哪些頁面，也沒有使用 Google Analytics 或廣告追蹤。</li></ul>`)}
+      ${sec('用在哪裡',`<ul style="color:var(--ink-2)"><li>處理訂單、聯絡取貨與付款、出貨。</li><li>用芽米寶貝林口經銷門市官方 LINE 通知你訂單進度；如果購物車有商品沒結帳，門市可能傳<b>一次</b>提醒（同一位客人 7 天內最多一次）。</li><li>了解哪些商品受歡迎，決定進貨與活動。</li></ul>`)}
+      ${sec('保存多久',`<p style="color:var(--ink-2)">訂單資料依會計與消費者保護相關規定保存。匿名購物車紀錄保存 180 天後刪除。</p>`)}
+      ${sec('你的權利',`<p style="color:var(--ink-2)">你可以隨時要求查詢、更正或刪除你的資料，或不要再收到 LINE 提醒。在官方 LINE 直接告訴我們，或打電話 ${esc(D.store.phone)}。封鎖官方 LINE 帳號也會停止所有通知。</p>`)}
+      ${sec('資料放在哪裡',`<p style="color:var(--ink-2)">網站資料存放在 Supabase 雲端資料庫（新加坡機房），全程加密傳輸，只有門市授權的人員能在後台查看。</p>`)}
+    </div></div>`; };
   V.notfound = () => { setMeta('找不到這一頁｜貝多媽媽'); return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><h1>找不到這一頁</h1><a class="btn btn-rose" href="./">回首頁</a></div></div>`; };
 
   /* ───────── SEO（原型；正式版由伺服器端輸出）───────── */
@@ -560,13 +585,13 @@
   }
   function route(){
     const {r,arg,rel}=CUR=parsePath();
-    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='menu'? (V.menu(arg)||V.notfound()) : V.notfound();
+    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='privacy'? V.privacy() : r==='menu'? (V.menu(arg)||V.notfound()) : V.notfound();
     if(!r) setMeta();
     setCanonical(rel, r==='checkout'||r==='member'||view===null);
     if(r!=='products'){ const s=$('#ld-product'); if(s) s.remove(); }
     $('#app').innerHTML=view; openDrawer(false);
     $$('.nav a,.tabbar a').forEach(a=>{ const h=a.getAttribute('href'); a.classList.toggle('on', h===(rel||'./') || (h==='./'&&!r)); });
-    updateCheckout(); tick(); reveal(); pbInit(); if(r==='checkout') prefillCheckout();
+    updateCheckout(); tick(); reveal(); pbInit(); if(r==='checkout'){ prefillCheckout(); if(cartItems().length&&!route.co){ route.co=1; track({k:'checkout'}); } }
     const anchor=(location.hash.match(/^#(age|store)$/)||[])[1];
     if(anchor&&document.getElementById(anchor)){ $$('.rv').forEach(el=>el.classList.add('in')); requestAnimationFrame(()=>document.getElementById(anchor).scrollIntoView()); }
   }

@@ -122,3 +122,13 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:14px;padding:6px 0}
 @media print{.ah,.alert,.sh-top,.no-print,.sheet-bg{display:none!important}.sheet,.sheet-in{position:static;display:block;width:auto;box-shadow:none}main{display:none}}
 
 .ah-me .me-name{border:0;background:none;padding:4px 2px;font-size:14px;color:var(--ink-2);text-decoration:underline dotted;text-underline-offset:3px}
+
+/* 數據 */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column}
+.kpi small{color:var(--ink-3);font-size:13px}.kpi b{font-size:28px;line-height:1.2}.kpi span{font-size:13px;color:var(--ink-2)}
+@media (max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
+.cartc{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.cartc-h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.cartc-i{font-size:14px;color:var(--ink-2);margin-top:4px}
+.tbl{font-size:14px}.tr{display:grid;grid-template-columns:minmax(0,1fr) 64px 52px 72px;gap:8px;padding:8px 4px;border-bottom:1px dashed var(--line);align-items:center}
+.tr span:not(:first-child){text-align:right}.tr.th{font-weight:700;color:var(--ink-3);font-size:13px}.tr.warn{background:var(--butter-l);border-radius:8px}

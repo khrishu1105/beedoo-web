@@ -43,7 +43,7 @@
     }
     $('#me').innerHTML=`<button class="me-name" data-rename title="改我的稱呼">${esc(st.me.name)}${st.me.role==='owner'?'（老闆）':''} ✎</button><a href="./" style="font-size:13px">官網</a><button data-logout>登出</button>`;
     $('#tabs').hidden=false; $('#staffTab').hidden = st.me.role!=='owner';
-    const h=(location.hash||'').slice(1); if(['orders','products','members','staff'].includes(h)) st.tab=h;
+    const h=(location.hash||'').slice(1); if(['orders','products','stats','members','staff'].includes(h)) st.tab=h;
     show(st.tab);
     poll(); setInterval(poll, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
@@ -89,6 +89,7 @@
     $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
     if(tab==='orders') return ordersView();
     if(tab==='products') return productsView();
+    if(tab==='stats') return statsView();
     if(tab==='members') return membersView();
     if(tab==='staff') return staffView();
   }
@@ -240,6 +241,34 @@
     }catch(e){ toast(e.message); renderProducts(); }
   }
 
+  /* ───────── 數據：購物車統計＋會員購物車 ───────── */
+  const ago = iso => { const m=Math.round((Date.now()-Date.parse(iso))/60000); return m<60?`${Math.max(m,1)} 分鐘前`:m<1440?`${Math.round(m/60)} 小時前`:`${Math.round(m/1440)} 天前`; };
+  async function statsView(days){
+    st.days=days||st.days||7;
+    main.innerHTML=`<div class="chips">${[[1,'今天'],[7,'近 7 天'],[30,'近 30 天'],[90,'近 90 天']].map(([d,t])=>`<button data-days="${d}" class="${st.days===d?'on':''}">${t}</button>`).join('')}</div>
+      <div id="funnel"><p class="muted center pad">載入中…</p></div>
+      <div class="box"><h2>會員購物車（還沒結帳）</h2><p class="muted" style="font-size:14px;margin-top:0">有用 LINE 登入的客人，購物車放了什麼都看得到。按「LINE 提醒」會從官方帳號傳一則訊息給他，同一位 7 天內只能提醒一次。</p><div id="carts"><p class="muted">載入中…</p></div></div>
+      <div class="box"><h2>商品熱度</h2><p class="muted" style="font-size:14px;margin-top:0">「加入」是有幾個人把它放進購物車（不分有沒有登入），「實際賣出」是同期間下單的數量。</p><div id="items"><p class="muted">載入中…</p></div></div>`;
+    try{
+      const [s,c]=await Promise.all([api('?op=stats&days='+st.days), api('?op=carts')]);
+      const f=s.funnel, pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+      $('#funnel').innerHTML=`<div class="kpis">
+        <div class="kpi"><small>加入購物車</small><b class="num">${f.add}</b><span>人</span></div>
+        <div class="kpi"><small>進到結帳頁</small><b class="num">${f.checkout}</b><span>人・${pct(f.checkout,f.add)}</span></div>
+        <div class="kpi"><small>送出訂單</small><b class="num">${f.order}</b><span>人・${pct(f.order,f.add)}</span></div>
+        <div class="kpi"><small>有效訂單</small><b class="num">${f.orders}</b><span>筆</span></div></div>`;
+      $('#carts').innerHTML=c.carts.length?c.carts.map(x=>{ const can=c.line_on&&(!x.reminded_at||Date.now()-Date.parse(x.reminded_at)>7*86400000);
+        return `<div class="cartc"><div class="cartc-h"><b>${esc(x.name||x.line_name||'會員')}</b>${x.name&&x.line_name&&x.name!==x.line_name?`<span class="muted">（LINE：${esc(x.line_name)}）</span>`:''}<span class="muted" style="margin-left:auto">${ago(x.updated_at)}</span></div>
+          <div class="cartc-i">${x.items.map(i=>`${esc(i.name)} × ${i.q}`).join('、')}</div>
+          <div class="row" style="align-items:center;margin-top:8px"><b class="num">約 $${money(x.total)}</b>${x.phone?`<a class="b b-soft b-sm" href="tel:${esc(x.phone)}">📞 ${esc(tel(x.phone))}</a>`:''}
+          <button class="b b-line b-sm" data-remind="${esc(x.member_id)}" ${can?'':'disabled'}>${x.reminded_at?`已提醒（${ago(x.reminded_at)}・${esc(x.reminded_by||'')}）`:'LINE 提醒'}</button></div></div>`; }).join('')
+        :`<p class="muted">目前沒有會員把東西放在購物車沒結帳。</p>`;
+      const items=s.items.filter(i=>i.adds||i.ordered);
+      $('#items').innerHTML=items.length?`<div class="tbl"><div class="tr th"><span>商品</span><span>加入</span><span>數量</span><span>實際賣出</span></div>${items.map(i=>`<div class="tr${i.people>=2&&!i.ordered?' warn':''}"><span>${esc(i.name)}</span><span class="num">${i.people} 人</span><span class="num">${i.units}</span><span class="num">${i.ordered}</span></div>`).join('')}</div>
+        <p class="muted" style="font-size:13px">黃底：2 人以上加進購物車，但這段期間一份都沒賣出，可以想想是價格、運費還是缺貨。</p>`:`<p class="muted">這段期間還沒有資料。官網開放線上下單後才開始記錄。</p>`;
+    }catch(e){ $('#funnel').innerHTML=`<p class="center pad">${esc(e.message)}</p>`; }
+  }
+
   /* ───────── 會員 ───────── */
   async function membersView(q){
     main.innerHTML=`<form class="search" id="mSearch"><input id="mq" type="search" placeholder="搜尋 LINE 名稱、姓名或手機" value="${esc(q||'')}"><button class="b b-soft b-sm">搜尋</button></form><div id="mlist"><p class="muted center pad">載入中…</p></div>`;
@@ -294,6 +323,9 @@
         if(self){ st.me.name=v; $('.me-name').textContent=`${v}${st.me.role==='owner'?'（老闆）':''} ✎`; }
         if(st.tab==='staff') staffView(); }catch(err){ toast(err.message); }
       return; }
+    if(t.dataset.days) return statsView(Number(t.dataset.days));
+    if(t.dataset.remind){ if(!confirm('用官方 LINE 傳一則購物車提醒給這位客人？')) return; t.disabled=true;
+      try{ await post({op:'remind',member_id:t.dataset.remind}); toast('已用 LINE 提醒'); statsView(); }catch(err){ toast(err.message); t.disabled=false; } return; }
     if(t.dataset.staff){ const v=t.dataset.v!=='true'; try{ await post({op:'staff_set',member_id:t.dataset.staff,active:v}); toast(v?'已恢復':'已停用'); staffView(); }catch(err){ toast(err.message); } }
   });
   document.addEventListener('change', e=>{
