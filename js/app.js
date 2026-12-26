@@ -202,7 +202,7 @@
         <div class="store-info rv">
           <div class="en" style="font-family:var(--round);color:var(--rose);letter-spacing:.14em;font-size:14px">VISIT US</div>
           ${isPage?'<h1 style="font-size:30px;margin:0 0 18px">芽米寶貝 林口門市</h1>':'<h3>芽米寶貝 林口門市</h3>'}
-          <div class="svc"><span>哺乳室</span><span>寄餐服務</span><span>週四外送</span><span>芽米寶貝林口門市</span></div>
+          <div class="svc"><span>兒童遊戲區</span><span>寄餐服務</span><span>週四外送</span><span>芽米寶貝林口門市</span></div>
           <dl>
             <dt>地址</dt><dd>${esc(D.store.address)}</dd>
             <dt>電話</dt><dd><a href="tel:${D.store.phone.replace(/-/g,'')}">${esc(D.store.phone)}</a></dd>
@@ -400,13 +400,13 @@
   const MENU = window.MENU_TOOL ? window.MENU_TOOL({D,esc,money,byId,flavorsOf,priceOf,addMany,setMeta,toast,ss}) : null;
   V.menu = (arg) => MENU ? MENU.view(arg) : V.notfound();
 
-  V.store = () => { setMeta('芽米寶貝林口門市 地址電話｜貝多媽媽', '芽米寶貝林口門市位於新北市林口區文化三路一段468號，提供芽米寶貝副食品現貨、寄餐服務、林口外送與哺乳室。'); return `<div class="page" style="padding:0">${V.storeSec(true)}
+  V.store = () => { setMeta('芽米寶貝林口門市 地址電話｜貝多媽媽', '芽米寶貝林口門市位於新北市林口區文化三路一段468號，提供芽米寶貝副食品現貨、寄餐服務、林口外送，店內有兒童遊戲區。'); return `<div class="page" style="padding:0">${V.storeSec(true)}
       <section class="sec paper"><div class="wrap" style="max-width:820px">
         <h2 style="font-size:24px">門市服務</h2>
         <p>芽米寶貝林口門市由貝多媽媽經營，店裡有芽米寶貝全系列冷凍副食品現貨：寶寶泥、蔬果與雞骨魚骨高湯粥、炊飯、燴料、烏龍麵，以及米餅、凍乾、肉鬆等常溫點心。</p>
         <p><b>寄餐服務</b>：一次買多比較划算但冰箱放不下，可以寄放在門市冷凍庫分次領取。目前寄餐 40 組送 8 組，再送 3 次週四外送。</p>
         <p><b>週四預約外送</b>：${esc(D.deliveryAreas)}。</p>
-        <p><b>哺乳室</b>：帶寶寶來店裡可以使用。</p>
+        <p><b>兒童遊戲區</b>：店裡有小朋友可以玩的遊戲區，大人慢慢挑、小孩也待得住。</p>
         <p>不確定寶寶該吃哪個系列，可以先用<a href="menu/" style="color:var(--rose-d);font-weight:700">一週菜單工具</a>排排看，或直接打電話問門市。</p>
       </div></section></div>`; };
   V.notfound = () => { setMeta('找不到這一頁｜貝多媽媽'); return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><h1>找不到這一頁</h1><a class="btn btn-rose" href="./">回首頁</a></div></div>`; };
