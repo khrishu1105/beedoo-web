@@ -18,6 +18,8 @@ window.BDM = {
     mapQuery: '貝多媽媽 芽米寶貝 林口門市 文化三路一段468號'
   },
 
+  menuVersion: '115.09.01',   // 對應門市紙本訂購單版本
+
   // 線上付款、會員查詢上線後改 true
   live: { pay: false, member: false },
 
