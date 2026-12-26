@@ -44,7 +44,9 @@
     const q = new URLSearchParams(location.search), code=q.get('code'), state=q.get('state')||'', saved=ls.get('bdm-line')||ss.get('bdm-line');
     history.replaceState(null, '', location.pathname);
     if(q.get('error')) throw new Error(q.get('error')==='access_denied'?'你取消了 LINE 登入':'LINE 登入沒有完成，請再試一次');
-    const parts = state.split('.');
+    let parts = state.split('.');
+    // 舊版格式（只有隨機碼）：從這個瀏覽器的存檔拿 nonce
+    if(parts.length!==3 && saved && saved.st===state && saved.nonce) parts=[state, saved.nonce, saved.ret||'member'];
     if(!code || parts.length!==3 || !/^[0-9a-f]{32}$/.test(parts[1])) throw new Error('登入資料不完整，請再按一次 LINE 登入');
     // 同一個瀏覽器：一定要對得上（防止別人把他的登入塞給你）；換了瀏覽器（拿不到存檔）才用 state 裡的 nonce
     const fresh = saved && Date.now()-(saved.at||0) < 15*60000;
