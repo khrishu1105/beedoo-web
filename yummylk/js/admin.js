@@ -85,7 +85,7 @@
 
   /* ───────── 分頁 ───────── */
   function show(tab){
-    st.tab=tab; history.replaceState(null,'','#'+tab);
+    st.tab=tab; history.replaceState(null,'',location.pathname+'#'+tab);  // 要帶 pathname：頁面有 <base href>，只寫 #tab 會變成官網首頁網址
     $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
     if(tab==='orders') return ordersView();
     if(tab==='products') return productsView();

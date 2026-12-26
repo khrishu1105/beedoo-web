@@ -471,7 +471,7 @@
     return `<div class="page"><div class="wrap"><div class="crumb"><a href="./">首頁</a> / 會員中心</div><div id="mb"><h1>會員中心</h1><p style="color:var(--ink-2)">載入中…</p></div></div></div>`;
   };
   async function memberCallback(){
-    try{ const ret=await S.finishLogin(); toast('登入成功');
+    try{ const ret=await S.finishLogin(); toast('登入成功'); markLogin(); if(Object.keys(cart).length) cartChanged();
       if(ret==='admin') return location.replace(new URL('admin/',document.baseURI).href);
       if(ret==='checkout'){ history.replaceState(null,'',new URL('checkout/',document.baseURI).pathname); }
       route(); }
@@ -506,7 +506,7 @@
     const b=e.target.closest('[data-auth]'); if(!b) return;
     const a=b.dataset.auth;
     if(a==='line'){ if(!S.loginOn) return toast('會員登入即將開放'); S.lineLogin(b.dataset.ret||'member'); }
-    if(a==='logout'){ await S.logout(); toast('已登出'); route(); }
+    if(a==='logout'){ await S.logout(); toast('已登出'); markLogin(); route(); }
   });
 
   // 一週菜單（工具本體在 js/menu.js）
@@ -640,4 +640,7 @@
     }catch(e){}
   }
   saveCart(); route(); syncLive();
+  // 有登入就把目前購物車同步一次（先加購物車、後來才登入的情況）；頂端會員圖示顯示已登入
+  function markLogin(){ const a=S.auth&&S.auth.get(); $$('a.icon-btn[href="member/"]').forEach(el=>{ el.classList.toggle('in',!!a); el.title=a?`已登入：${a.name||'會員'}`:'會員登入'; }); }
+  markLogin(); if(S.auth&&S.auth.get()&&Object.keys(cart).length) cartChanged();
 })();
