@@ -122,7 +122,7 @@ input,select,textarea{font:inherit;color:inherit}
 .link-more:hover::after{transform:translateX(4px)}
 
 /* 分類卡 */
-.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.cats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
 .cat{border-radius:var(--r);padding:22px 20px 18px;min-height:210px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .cat:hover{transform:translateY(-6px) rotate(-1deg)}
 .cat h3{margin:0;font-size:20px;font-weight:900}
@@ -622,3 +622,42 @@ table.t td{padding:10px 0;border-top:1px dashed var(--line)}
 @media (max-width:860px){.lst-jump{top:64px}}
 @media (max-width:520px){.lst{padding:14px 12px 6px}.lst li{grid-template-columns:44px minmax(0,1fr) 84px;grid-template-areas:"c n q" "c p q";row-gap:0}.lst-c{grid-area:c}.lst-n{grid-area:n;font-size:14.5px}.lst-p{grid-area:p;font-size:12.5px}.lst-q{grid-area:q}.lst-price{margin-left:0;width:100%}}
 @media (max-width:360px){.lst li{grid-template-columns:38px minmax(0,1fr) 76px;gap:6px}.lq-add{padding:5px 10px}.lq-b{width:25px;height:25px}}
+
+/* 商品實拍圖 */
+.pic.has-photo,.pd-pic.has-photo{border:1.5px solid var(--line)}
+img.photo{width:100%;height:100%;object-fit:contain;display:block}
+.pic.has-photo img.photo{padding:6%}
+.pd-pic.has-photo img.photo{padding:8%}
+.cat .art.has-photo{background:#fff;border-radius:18px;overflow:hidden}
+.cat .art.has-photo img{width:100%;height:100%;object-fit:contain;padding:6%}
+.tag.inst{background:#E6EEFC;color:#3D6FC2}
+/* 首頁推廣輪播 */
+.promo-bar{padding:14px 0 0}
+.pb-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:22px}
+.pb-track::-webkit-scrollbar{display:none}
+.pb-slide{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr) auto 112px;align-items:center;gap:16px;padding:14px 18px 14px 26px;border-radius:22px;min-height:112px;color:var(--ink);text-decoration:none;overflow:hidden}
+.pb-slide.bg-rose{background:#FBE3E5}.pb-slide.bg-sky{background:#E6EEFC}.pb-slide.bg-butter{background:#FFF0C2}.pb-slide.bg-mint{background:#E2F4E8}
+.pb-txt b{display:block;font-size:clamp(18px,2.2vw,24px);font-weight:900;line-height:1.25}
+.pb-txt span{display:block;color:var(--ink-2);font-size:14.5px;margin-top:4px}
+.pb-cta{background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;color:var(--rose-d);white-space:nowrap;box-shadow:0 3px 0 rgba(74,43,48,.08)}
+.pb-pic{width:112px;height:92px;display:grid;place-items:center}
+.pb-pic img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:16px;padding:6px}
+.pb-pic svg.art{width:86px;height:auto}
+.pb-dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.pb-dots button{width:8px;height:8px;border-radius:999px;background:#E8D5CC;border:0;padding:0;cursor:pointer;transition:width .3s,background .3s}
+.pb-dots button.on{width:22px;background:var(--rose)}
+@media (max-width:640px){.pb-slide{grid-template-columns:minmax(0,1fr) 84px;padding:12px 12px 12px 18px;min-height:100px}.pb-cta{display:none}.pb-pic{width:84px;height:76px}.pb-txt span{font-size:13px}}
+/* 品牌橫幅（無限輪動） */
+.brand-rail{padding:10px 0 30px;background:var(--paper)}
+.br-mask{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.br-run{display:flex;gap:18px;width:max-content;animation:brRun 28s linear infinite;padding:6px 0}
+.br-mask:hover .br-run{animation-play-state:paused}
+.br-item{flex:none;display:grid;place-items:center;background:#fff;border:1.5px solid var(--line);border-radius:20px;height:84px;padding:0 30px;transition:transform .2s}
+.br-item:hover{transform:translateY(-3px)}
+.br-item img{height:40px;width:auto;max-width:190px;object-fit:contain}
+@keyframes brRun{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.br-run{animation:none}}
+@media (max-width:640px){.br-item{height:66px;padding:0 20px}.br-item img{height:30px;max-width:140px}}
+.brand-head{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:20px 24px;margin:0 0 18px}
+.brand-head img{height:56px;width:auto;max-width:220px}
+.brand-head h1{margin:0 0 4px;font-size:clamp(24px,3vw,32px)}.brand-head p{margin:0;color:var(--ink-2)}

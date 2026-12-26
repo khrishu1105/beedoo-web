@@ -28,7 +28,7 @@
     bag:`<path d="M42 40v-8a18 18 0 0 1 36 0v8" stroke="${I}" stroke-width="5" fill="none"/><rect x="24" y="38" width="72" height="66" rx="16" fill="${W}"/><rect x="24" y="38" width="72" height="20" rx="10" fill="${S}"/><circle cx="44" cy="44" r="7" fill="#C9A27E"/><circle cx="76" cy="44" r="7" fill="#C9A27E"/>${face(60,80)}`,
     spoon:`<g transform="rotate(30 60 60)"><ellipse cx="60" cy="34" rx="18" ry="24" fill="${W}"/><rect x="54" y="52" width="12" height="56" rx="6" fill="${B}"/></g>${face(52,38,.75)}`
   };
-  const bg={cny:'#FBE3E5',meal:'#FFF3D3',adv:'#E6EEFC',snack:'#E2F4E8',mama:'#F6EDE3'};
+  const bg={cny:'#FBE3E5',meal:'#FFF3D3',adv:'#E6EEFC',snack:'#E2F4E8',mama:'#F6EDE3',water:'#EAF2FB'};
   window.ART=(type)=>`<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${A[type]||A.box}</svg>`;
   window.ARTBG=(cat)=>bg[cat]||'#FFF3D3';
   // 官方 LINE 泡泡角色（Codex 生圖 → potrace）

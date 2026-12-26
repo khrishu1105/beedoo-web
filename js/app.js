@@ -89,26 +89,44 @@
   setInterval(tick,1000);
 
   /* ───────── 元件 ───────── */
+  const PIC = (p,big) => p.img ? `<img class="photo" src="${esc(p.img)}" alt="${esc((p.brand&&p.brand!=='芽米寶貝'?p.brand+' ':'')+p.name)}" width="720" height="720"${big?'':' loading="lazy"'}>` : ART(p.art);
+  const VAR = p => p.cat==='water'?'顏色':'口味';
+  const brandOf = p => (D.brands||[]).find(b=>b.match===(p.brand||'貝多媽媽'));
   const cardHTML = p => { const fs=flavorsOf(p), [lo,hi]=minMax(p); return `
     <article class="card rv">
-      <a class="pic" href="products/${p.id}/" style="background:${ARTBG(p.cat)}" aria-label="${esc(p.name)}">
-        ${ART(p.art)}
-        <div class="tags">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}${p.temp==='frozen'?'<span class="tag cold">冷凍</span>':''}${p.own?'<span class="tag own">自家</span>':''}</div>
-        ${fs.length>1?`<span class="flv-count">${fs.length} 種口味</span>`:''}
+      <a class="pic${p.img?' has-photo':''}" href="products/${p.id}/" style="background:${p.img?'#fff':ARTBG(p.cat)}" aria-label="${esc(p.name)}">
+        ${PIC(p)}
+        <div class="tags">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}${p.temp==='frozen'?'<span class="tag cold">冷凍</span>':''}${p.own?'<span class="tag own">自家</span>':''}${p.install?'<span class="tag inst">需安裝</span>':''}</div>
+        ${fs.length>1?`<span class="flv-count">${fs.length} 種${VAR(p)}</span>`:''}
       </a>
       <div class="body">
         <div class="meta">${esc(p.brand||'貝多媽媽')}${p.age?'・'+esc(p.age):''}${p.season?'・'+esc(p.season):''}</div>
         <h3><a href="products/${p.id}/">${esc(p.name)}</a></h3>
         <div class="spec">${esc(p.spec)}</div>
         <div class="price-row">${p.todo?`<div class="price ask">價格請洽門市</div><a class="add" href="products/${p.id}/" aria-label="查看：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<div class="price"><small>$</small>${money(lo)}${hi>lo?'<small> 起</small>':''}<small class="unit">／${esc(p.unit||'件')}</small>${p.list?`<del>$${money(p.list)}</del>`:''}</div>
-          ${fs.length>1?`<a class="add" href="products/${p.id}/" aria-label="選擇口味：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<button class="add" data-add="${p.id}" aria-label="加入購物車：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`}</div>
+          ${fs.length>1?`<a class="add" href="products/${p.id}/" aria-label="選擇${VAR(p)}：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<button class="add" data-add="${p.id}" aria-label="加入購物車：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`}</div>
       </div>
     </article>`; };
   const wave = (color,flip) => `<svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" style="color:${color};${flip?'transform:scaleY(-1)':''}" aria-hidden="true"><path fill="currentColor" d="M0 24c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v24H0z"/></svg>`;
 
   /* ───────── 頁面 ───────── */
   const V = {};
-  V.home = () => `
+  V.promoBar = () => (D.promos&&D.promos.length) ? `<section class="promo-bar" aria-label="本月推廣"><div class="wrap"><div class="pb-track" data-pb>${D.promos.map((x,i)=>`
+      <a class="pb-slide bg-${esc(x.color)}" href="${esc(x.link)}" aria-label="${esc(x.title)}"><div class="pb-txt"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="pb-cta">${esc(x.cta)} ›</span><div class="pb-pic">${x.img?`<img src="${esc(x.img)}" alt="" width="720" height="720"${i?' loading="lazy"':''}>`:ART(x.art)}</div></a>`).join('')}</div>
+      <div class="pb-dots">${D.promos.map((x,i)=>`<button data-pbi="${i}" aria-label="第 ${i+1} 則"${i?'':' class="on"'}></button>`).join('')}</div></div></section>` : '';
+  V.brandRail = () => { const bs=D.brands||[]; if(!bs.length) return ''; const one=bs.map(b=>`<a class="br-item" href="brands/${b.id}/"><img src="${esc(b.logo)}" alt="${esc(b.name)}" height="40"></a>`).join(''); const rep=Array(Math.max(2,Math.ceil(8/bs.length))).fill(one).join('');
+    return `<section class="brand-rail" aria-label="合作品牌"><div class="wrap"><div class="sec-head rv"><div><div class="en">Our brands</div><h2>門市代理品牌</h2></div><a class="more" href="brands/everpoll/">EVERPOLL 淨水 ›</a></div></div>
+      <div class="br-mask"><div class="br-run">${rep}${rep}</div></div></section>`; };
+  V.brand = (id) => { const b=(D.brands||[]).find(x=>x.id===id); if(!b) return V.notfound();
+    const list=D.products.filter(p=>(p.brand||'貝多媽媽')===b.match);
+    setMeta(`${b.name}｜林口門市代理・貝多媽媽`, `${b.desc} 新北市林口區文化三路一段468號，芽米寶貝林口門市。`);
+    return `<div class="page"><div class="wrap">
+      <div class="crumb"><a href="./">首頁</a> / 品牌 / ${esc(b.name)}</div>
+      <div class="brand-head"><img src="${esc(b.logo)}" alt="${esc(b.name)}" height="56"><div><h1>${esc(b.name)}</h1><p>${esc(b.desc)}</p></div></div>
+      <div class="filters">${(D.brands||[]).map(x=>`<a class="chip ${x.id===b.id?'on':''}" href="brands/${x.id}/">${esc(x.name)}</a>`).join('')}</div>
+      <div class="grid">${list.map(cardHTML).join('')}</div>
+    </div></div>`; };
+  V.home = () => `${V.promoBar()}
     <section class="hero">
       <div class="wrap">
         <div>
@@ -134,9 +152,10 @@
       <div class="wrap">
         <div class="sec-head rv"><div><div class="en">Shop by category</div><h2>今天想幫誰買？</h2></div></div>
         <div class="cats">${D.categories.map(c=>{const p=D.products.find(x=>x.cat===c.id);return `
-          <a class="cat bg-${c.color} rv" href="shop/${c.id}/"><div><small>${esc(c.en)}</small><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p></div><div class="art">${ART(p?p.art:'box')}</div></a>`}).join('')}</div>
+          <a class="cat bg-${c.color} rv" href="shop/${c.id}/"><div><small>${esc(c.en)}</small><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p></div><div class="art${p&&p.img?' has-photo':''}">${p&&p.img?PIC(p):ART(p?p.art:'box')}</div></a>`}).join('')}</div>
       </div>
     </section>
+    ${V.brandRail()}
     <section class="sec paper" style="padding-top:20px">
       <div class="wrap">
         <div class="sec-head rv"><div><div class="en">Lunar New Year</div><h2>新春年貨</h2><p>送長輩、送新手爸媽，也給自己家的寶寶備一份</p></div><a class="link-more" href="shop/cny/">看全部年貨</a></div>
@@ -228,7 +247,7 @@
   V.shop = (catId) => {
     const c = catOf(catId), age = ss.get('bdm-age','all');
     const ageOk = p => age==='all' || (age==='a'&&/^[4-6] 個月/.test(p.age)) || (age==='b'&&/^([7-9]|1[0-2]) 個月/.test(p.age)) || (age==='c'&&/^1[3-9] 個月/.test(p.age));
-    const list = D.products.filter(p=>(!c||p.cat===c.id) && ageOk(p));
+    const useAge=!c||['meal','adv','snack'].includes(c.id); const list = D.products.filter(p=>(!c||p.cat===c.id) && (!useAge||ageOk(p)));
     setMeta(c?`${c.name}｜芽米寶貝林口門市・貝多媽媽`:'全部商品｜芽米寶貝林口門市・貝多媽媽', c?`${c.name}：${c.desc}。林口門市自取、外送、冷凍宅配。`:null);
     return `<div class="page"><div class="wrap">
       <div class="crumb"><a href="./">首頁</a> / ${c?esc(c.name):'全部商品'}</div>
@@ -237,10 +256,10 @@
         <a class="chip ${!c?'on':''}" href="shop/">全部</a>
         ${D.categories.map(x=>`<a class="chip ${c&&c.id===x.id?'on':''}" href="shop/${x.id}/">${esc(x.name)}</a>`).join('')}
       </div>
-      <div class="filters" role="group" aria-label="依月齡">
+      ${!c||['meal','adv','snack'].includes(c.id)?`<div class="filters" role="group" aria-label="依月齡">
         ${[['all','全部月齡'],['a','4–6 個月'],['b','7–12 個月'],['c','13 個月以上']].map(([k,l])=>`<button class="chip ${age===k?'on':''}" data-age="${k}">${l}</button>`).join('')}
-      </div>
-      <a class="lst-banner" href="list/"><b>想一次看完所有口味？</b><span>完整菜單：照門市訂購單排好，每個口味直接加購物車 ›</span></a>
+      </div>`:''}
+      ${!c||['meal','adv','snack'].includes(c.id)?`<a class="lst-banner" href="list/"><b>想一次看完所有口味？</b><span>完整菜單：照門市訂購單排好，每個口味直接加購物車 ›</span></a>`:(c.id==='water'?`<a class="lst-banner" href="brands/everpoll/"><b>EVERPOLL 愛科濾淨・林口門市代理</b><span>售價同原廠，需安裝的機型由門市聯絡安裝時間 ›</span></a>`:'')}
       <div class="grid">${list.map(cardHTML).join('')||'<p class="empty">這個月齡目前沒有商品</p>'}</div>
     </div></div>`;
   };
@@ -250,21 +269,21 @@
     const p=byId(id); if(!p) return V.notfound();
     const c=catOf(p.cat);
     const fs0=flavorsOf(p);
-    setMeta(`${p.brand==='芽米寶貝'?'芽米寶貝 ':''}${p.name}｜芽米寶貝林口門市・貝多媽媽`, `${p.brand==='芽米寶貝'?'芽米寶貝':''}${p.name}（${p.spec}）${fs0.length>1?'，共 '+fs0.length+' 種口味：'+fs0.slice(0,4).map(f=>f.name).join('、')+'等':''}。${p.desc||c.desc} 林口門市自取、週四外送、冷凍宅配。`);
+    setMeta(`${p.brand==='芽米寶貝'?'芽米寶貝 ':''}${p.name}｜芽米寶貝林口門市・貝多媽媽`, `${p.brand==='芽米寶貝'?'芽米寶貝':''}${p.name}（${p.spec}）${fs0.length>1?'，共 '+fs0.length+' 種'+VAR(p)+'：'+fs0.slice(0,4).map(f=>f.name).join('、')+'等':''}。${p.desc||c.desc} ${p.brand==='EVERPOLL'?'EVERPOLL 愛科濾淨林口門市代理，售價同原廠。':'林口門市自取、週四外送、冷凍宅配。'}`);
     setProductLD(p);
     const rel=D.products.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,4);
     const fs=flavorsOf(p), sel=fs[0];
     return `<div class="page"><div class="wrap">
       <div class="crumb"><a href="./">首頁</a> / <a href="shop/${c.id}/">${esc(c.name)}</a> / ${esc(p.name)}</div>
       <div class="pd">
-        <div class="pd-pic" style="background:${ARTBG(p.cat)}">${ART(p.art)}</div>
+        <div class="pd-pic${p.img?' has-photo':''}" style="background:${p.img?'#fff':ARTBG(p.cat)}">${PIC(p,true)}</div>
         <div>
           <div class="meta" style="color:var(--ink-3)">${esc(p.brand||'貝多媽媽')}</div>
           <h1>${esc(p.name)}</h1>
           <div class="spec">${esc(p.spec)}</div>
           ${p.todo?`<div class="price ask">價格請洽門市</div>`:`<div class="price"><small>$</small><span id="pdPrice">${money(priceOf(p,sel&&sel.code))}</span><small class="unit">／${esc(p.unit||'件')}</small>${p.list?`<del>$${money(p.list)}</del>`:''}</div>`}
           <p style="color:var(--ink-2);margin:18px 0 0">${esc(p.desc||c.desc)}</p>
-          ${fs.length>1?`<div class="flv" role="radiogroup" aria-label="選擇口味"><div class="flv-h">選擇口味 <small>${fs.length} 種</small></div>${fs.map((f,i)=>`<label class="flv-o"><input type="radio" name="flv" value="${esc(f.code)}" ${i===0?'checked':''}><span><em>${esc(f.code)}</em>${esc(f.name)}${markHTML(f.mark)}${f.price&&f.price!==p.price?`<b class="num">$${f.price}</b>`:''}</span></label>`).join('')}</div>`:''}
+          ${fs.length>1?`<div class="flv" role="radiogroup" aria-label="選擇${VAR(p)}"><div class="flv-h">選擇${VAR(p)} <small>${fs.length} 種</small></div>${fs.map((f,i)=>`<label class="flv-o"><input type="radio" name="flv" value="${esc(f.code)}" ${i===0?'checked':''}><span><em>${esc(f.code)}</em>${esc(f.name)}${markHTML(f.mark)}${f.price&&f.price!==p.price?`<b class="num">$${f.price}</b>`:''}</span></label>`).join('')}</div>`:''}
           <div class="facts">
             <div><small>適合</small><b>${esc(p.age||'全家')}</b></div>
             ${p.season?`<div><small>調味</small><b>${esc(p.season)}</b></div>`:''}
@@ -407,14 +426,14 @@
   function updateListQty(){ $$('[data-lrow]').forEach(el=>{ el.innerHTML=listQty(el.dataset.lrow); }); }
   V.list = () => {
     setMeta('芽米寶貝完整菜單・價目表｜林口門市・貝多媽媽', '芽米寶貝林口門市完整菜單：寶寶泥、蔬果高湯粥、雞骨與魚骨高湯粥、炊飯、燴料、烏龍麵、八寶粥、水餃、貝果、肉鬆、米餅、凍乾、饅頭，每個口味與價格一次看完，可直接線上訂購。');
-    const groups=[...D.categories.filter(c=>c.id!=='cny').map(c=>({c,ps:D.products.filter(p=>p.cat===c.id)}))];
-    const total=D.products.filter(p=>/^[A-Z]/.test(p.id)).reduce((n,p)=>n+Math.max(1,flavorsOf(p).length),0);
+    const groups=[...D.categories.filter(c=>c.id!=='cny'&&c.id!=='water').map(c=>({c,ps:D.products.filter(p=>p.cat===c.id)}))];
+    const total=D.products.filter(p=>p.brand==='芽米寶貝').reduce((n,p)=>n+Math.max(1,flavorsOf(p).length),0);
     return `<div class="page"><div class="wrap">
       <div class="crumb"><a href="./">首頁</a> / 完整菜單</div>
       <h1>芽米寶貝完整菜單</h1>
       <p style="color:var(--ink-2);margin:0 0 10px">跟林口門市的紙本訂購單一樣，共 ${total} 個品項，每個口味都列出來。按「加入」就會放進購物車，可以來店取、週四外送或寄餐。</p>
       <p class="hint" style="margin:0 0 22px">依門市 ${esc(D.menuVersion||'115.09.01')} 版訂購單；季節、冬季限定口味以門市現貨為準。</p>
-      <nav class="filters lst-jump" aria-label="跳到系列">${D.products.filter(p=>/^[A-Z]/.test(p.id)).map(p=>`<a class="chip" href="list/#s-${p.id}">${esc(p.id)} ${esc(p.name)}</a>`).join('')}</nav>
+      <nav class="filters lst-jump" aria-label="跳到系列">${D.products.filter(p=>p.brand==='芽米寶貝').map(p=>`<a class="chip" href="list/#s-${p.id}">${esc(p.id)} ${esc(p.name)}</a>`).join('')}</nav>
       ${groups.map(({c,ps})=>`<section class="lst-cat"><h2>${esc(c.name)}</h2>${ps.map(p=>{
         const fs=flavorsOf(p), rows=fs.length?fs:[{code:'',name:p.name}];
         return `<div class="lst" id="s-${p.id}">
@@ -454,7 +473,7 @@
   function setProductLD(p){
     let s=$('#ld-product'); if(!s){s=document.createElement('script');s.type='application/ld+json';s.id='ld-product';document.head.appendChild(s);}
     s.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name:p.name,description:p.desc||'',brand:{"@type":"Brand",name:p.brand||'貝多媽媽'},
-      ...(p.todo?{}:{offers:{"@type":"Offer",priceCurrency:"TWD",price:minMax(p)[0],availability:"https://schema.org/InStock",url:`${SITE}products/${p.id}/`}}),image:`${SITE}og.jpg`});
+      ...(p.todo?{}:{offers:{"@type":"Offer",priceCurrency:"TWD",price:minMax(p)[0],availability:"https://schema.org/InStock",url:`${SITE}products/${p.id}/`}}),image:p.img?`${SITE}${p.img}`:`${SITE}og.jpg`,...(p.brand?{brand:{"@type":"Brand",name:p.brand}}:{}),...(p.model?{mpn:p.model}:{})});
   }
 
   /* ───────── 路由（真實網址，配合 <base href>；每頁預先產生靜態 HTML）───────── */
@@ -468,17 +487,26 @@
   }
   function route(){
     const {r,arg,rel}=CUR=parsePath();
-    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='menu'? (V.menu(arg)||V.notfound()) : V.notfound();
+    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='menu'? (V.menu(arg)||V.notfound()) : V.notfound();
     if(!r) setMeta();
     setCanonical(rel, r==='checkout'||r==='member'||view===null);
     if(r!=='products'){ const s=$('#ld-product'); if(s) s.remove(); }
     $('#app').innerHTML=view; openDrawer(false);
     $$('.nav a,.tabbar a').forEach(a=>{ const h=a.getAttribute('href'); a.classList.toggle('on', h===(rel||'./') || (h==='./'&&!r)); });
-    updateCheckout(); tick(); reveal();
+    updateCheckout(); tick(); reveal(); pbInit();
     const anchor=(location.hash.match(/^#(age|store)$/)||[])[1];
     if(anchor&&document.getElementById(anchor)){ $$('.rv').forEach(el=>el.classList.add('in')); requestAnimationFrame(()=>document.getElementById(anchor).scrollIntoView()); }
   }
   window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#(age|store)$/); const el=m&&document.getElementById(m[1]); if(el) el.scrollIntoView({behavior:'smooth'}); });
+
+  /* ───────── 首頁推廣輪播 ───────── */
+  let pbTimer=null;
+  function pbInit(){ clearInterval(pbTimer); const t=$('[data-pb]'); if(!t) return; const n=t.children.length; let i=0, paused=false;
+    const dots=$$('[data-pbi]'); const go=k=>{ i=(k+n)%n; t.scrollTo({left:t.children[i].offsetLeft-t.offsetLeft,behavior:'smooth'}); dots.forEach((d,j)=>d.classList.toggle('on',j===i)); };
+    t.addEventListener('scroll',()=>{ const k=Math.round(t.scrollLeft/(t.children[0].offsetWidth+12)); if(k!==i&&k>=0&&k<n){ i=k; dots.forEach((d,j)=>d.classList.toggle('on',j===i)); } },{passive:true});
+    ['pointerenter','touchstart','focusin'].forEach(ev=>t.addEventListener(ev,()=>paused=true,{passive:true})); ['pointerleave','touchend','focusout'].forEach(ev=>t.addEventListener(ev,()=>setTimeout(()=>paused=false,3000),{passive:true}));
+    dots.forEach(d=>d.addEventListener('click',()=>{ go(+d.dataset.pbi); paused=true; setTimeout(()=>paused=false,6000); }));
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches) pbTimer=setInterval(()=>{ if(!paused&&!document.hidden) go(i+1); },5000); }
 
   /* ───────── 進場動畫 ───────── */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target);} }),{rootMargin:'0px 0px -8% 0px'}) : null;

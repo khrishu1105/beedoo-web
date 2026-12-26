@@ -42,7 +42,8 @@ window.BDM = {
     { id: 'meal',   name: '寶寶粥・泥', en: 'Baby Meals',     color: 'butter', desc: '寶寶泥、高湯粥，依月齡挑' },
     { id: 'adv',    name: '炊飯・燴料・麵', en: 'Next Step',  color: 'sky',    desc: '13 個月以上，練習咀嚼' },
     { id: 'snack',  name: '點心・米餅', en: 'Snacks',         color: 'mint',   desc: '米餅、凍乾、肉鬆、貝果、饅頭' },
-    { id: 'mama',   name: '媽媽養生',   en: 'For Mama',       color: 'cream',  desc: '滴雞精、木耳飲、月子養生餐' }
+    { id: 'mama',   name: '媽媽養生',   en: 'For Mama',       color: 'cream',  desc: '滴雞精、木耳飲、月子養生餐' },
+    { id: 'water',  name: '淨水・好水', en: 'Water',          color: 'sky',    desc: 'EVERPOLL 愛科濾淨，泡奶喝水、洗澡用水' }
   ],
 
   /* 系列商品：一個系列一頁，口味用 flavors 選
@@ -115,7 +116,28 @@ window.BDM = {
     { id: 'mm-8more', cat: 'mama', name: '8more 白木耳飲', spec: '單瓶', unit: '瓶', price: 45, temp: 'ambient', art: 'drink', own: true, todo: true, age: '',
       desc: '店裡招牌，冰過更好喝。' },
     { id: 'mm-confine', cat: 'mama', name: '孕期月子養生餐', spec: '單日份', unit: '日', price: 680, temp: 'frozen', art: 'pot', own: true, todo: true, age: '',
-      desc: '一天份湯品與主食，可預訂連續配送。' }
+      desc: '一天份湯品與主食，可預訂連續配送。' },
+    // ── 淨水・好水（EVERPOLL 愛科濾淨，林口門市代理；售價同原廠官網）──
+    { id: 'EP-RO115AI', cat: 'water', name: '智能RO快煮壺', model: 'RO-115AI', spec: '桌上型・免安裝', unit: '台', price: 13800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai.webp', age: '', tag: '泡奶推薦',
+      desc: '放在桌上就能用的 RO 快煮壺，不用打牆、不用接管線，租屋或不方便裝機的家庭也適合。' },
+    { id: 'EP-RO115AI-F', cat: 'water', name: 'RO-115AI 專用濾芯組（三入）', model: 'RO-AI-1Y', spec: '三入組', unit: '組', price: 2478, temp: 'ambient', art: 'box', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai-filter.webp', age: '',
+      desc: '智能RO快煮壺 RO-115AI 專用的三支濾芯，定期更換維持出水品質。' },
+    { id: 'EP-RO115AI-P', cat: 'water', name: '智能RO快煮壺 多功能水壺', model: 'RO-115AI08', spec: '單個', unit: '個', price: 700, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai-pot.webp', age: '',
+      desc: 'RO-115AI 的替換水壺，多一個輪流使用、清洗更方便。' },
+    { id: 'EP-TLS', cat: 'water', name: '智能感應冰熱飲水機', model: 'TLS-UV-B／TLS-UV-W', spec: '直立式・需安裝', unit: '台', price: 19800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/tls-uv.webp', age: '', install: true,
+      desc: '直立式冰熱飲水機，有曜黑、雪花白兩色。下單後由門市聯絡安裝時間。', flavors: [['B','曜黑'],['W','雪花白']] },
+    { id: 'EP-EP168', cat: 'water', name: '廚下型雙溫無壓飲水機', model: 'EP-168', spec: '廚下型・需安裝', unit: '台', price: 18500, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ep168.webp', age: '', install: true,
+      desc: '裝在廚房水槽下方，檯面只留一支出水龍頭。下單後由門市聯絡安裝時間。' },
+    { id: 'EP-EP166', cat: 'water', name: '廚下型雙溫無壓飲水機 mini', model: 'EP-166 mini', spec: '廚下型・需安裝', unit: '台', price: 17000, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ep166mini.webp', age: '', install: true, tag: '新品',
+      desc: '機身更小的廚下型雙溫飲水機，水槽下空間有限也放得下。下單後由門市聯絡安裝時間。' },
+    { id: 'EP-GS680', cat: 'water', name: '除氯沐浴器', model: 'GS-680', spec: '單個', unit: '個', price: 6280, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/gs680.webp', age: '',
+      desc: '裝在蓮蓬頭前的除氯沐浴器，全家洗澡用水都能用。' },
+    { id: 'EP-GS680F', cat: 'water', name: '除氯沐浴器專用濾心', model: 'GS-680F', spec: '單支', unit: '支', price: 2950, temp: 'ambient', art: 'box', brand: 'EVERPOLL', img: 'assets/brands/everpoll/gs680f.webp', age: '',
+      desc: 'GS-680 除氯沐浴器的替換濾心。' },
+    { id: 'EP-YY01', cat: 'water', name: 'EVERPOLL 迷你保溫瓶', model: 'YY010／YY011', spec: '13 周年紀念款', unit: '個', price: 500, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/yy010.webp', age: '',
+      desc: '小巧好帶的保溫瓶，媽媽包放得下。', flavors: [['YY010','黑'],['YY011','白']] },
+    { id: 'EP-EC360', cat: 'water', name: '環保寵愛杯', model: 'EC360', spec: '單個', unit: '個', price: 1680, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ec360.webp', age: '',
+      desc: 'EVERPOLL 隨行杯，出門帶自己的水。' }
   ],
 
   /* 口味食材標籤（一週菜單「想先避開的食材」用）
@@ -143,6 +165,21 @@ window.BDM = {
     // G01 八寶粥：常見配料有花生，保守標堅果
     // E07 肉醬未寫哪種肉，暫標豬；I02 高湯飯以雞骨高湯推估
   },
+
+  // 合作品牌（首頁品牌橫幅、品牌頁；之後新品牌加在這裡）
+  brands: [
+    { id: 'yummybaby', name: '芽米寶貝', logo: 'assets/yummybaby.svg', match: '芽米寶貝', desc: '嬰幼兒副食品專賣，寶寶泥、高湯粥、炊飯、米餅。林口門市為芽米寶貝經銷門市。' },
+    { id: 'everpoll', name: 'EVERPOLL 愛科濾淨', logo: 'assets/brands/everpoll/logo.svg', match: 'EVERPOLL', desc: '台灣的淨水設備品牌，林口門市代理。泡奶、喝水、洗澡用水，挑適合家裡的一台。原廠客服 0800-617-777。' },
+    { id: 'beadooma', name: '貝多媽媽', logo: 'assets/logo.svg', match: '貝多媽媽', desc: '林口門市自家商品：滴雞精、8more 白木耳飲、月子養生餐。' }
+  ],
+
+  // 首頁上方推廣輪播（照順序輪播，link 是站內路徑）
+  promos: [
+    { title: '新春年貨開賣', sub: '年前冷凍宅配 1/28 收單，自取外送可以再晚一點', link: 'shop/cny/', cta: '逛年貨', color: 'rose', art: 'gift' },
+    { title: '泡奶的水，也挑好一點', sub: 'EVERPOLL 智能RO快煮壺，桌上型免安裝', link: 'products/EP-RO115AI/', cta: '看商品', color: 'sky', img: 'assets/brands/everpoll/ro115ai.webp' },
+    { title: '你寄餐，我外送', sub: '寄餐 40 贈 8，再送 3 次週四外送', link: 'store/', cta: '看寄餐', color: 'butter', art: 'box' },
+    { title: '幫寶寶排一週菜單', sub: '選月齡，7 天口味自動排好', link: 'menu/', cta: '開始排', color: 'mint', art: 'bowl' }
+  ],
 
   // 首頁「回購清單」
   bestSellers: ['C', 'B', 'D', 'R'],
