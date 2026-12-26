@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<base href="/beedoomama/">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E26C78">
+<title>門市後台｜貝多媽媽</title>
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+<link rel="stylesheet" href="css/admin.css?v=3d20f145">
+</head>
+<body>
+<header class="ah">
+  <div class="ah-in">
+    <a class="ah-brand" href="admin/"><img src="assets/mark.svg" alt="" width="30" height="30"><span>門市後台</span></a>
+    <div class="ah-me" id="me"></div>
+  </div>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="orders" class="on">訂單<i id="newBadge" hidden></i></button>
+    <button data-tab="products">商品</button>
+    <button data-tab="members">會員</button>
+    <button data-tab="staff" id="staffTab" hidden>店員</button>
+  </nav>
+</header>
+<div class="alert" id="alert" hidden></div>
+<main id="main"><p class="muted center pad">載入中…</p></main>
+<div class="sheet" id="sheet" aria-hidden="true"><div class="sheet-bg" data-close></div><div class="sheet-in" id="sheetIn" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/data.js?v=2fbf8666"></script>
+<script src="js/session.js?v=74d88a02"></script>
+<script src="js/admin.js?v=1efe3220"></script>
+</body>
+</html>
