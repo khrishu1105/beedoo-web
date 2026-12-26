@@ -6,7 +6,7 @@
 window.BDM = {
   store: {
     brand: '貝多媽媽',
-    brandEn: 'Beedoo',
+    brandEn: 'Beedoomama',
     slogan: '健康・簡約・媽媽選品',
     company: '貝多行銷',            // TODO 公司全名與統編
     address: '新北市林口區文化三路一段468號',

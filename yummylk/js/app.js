@@ -141,7 +141,7 @@
         <div class="hero-art">
           <div class="hero-blob"></div>
           <a class="float f1 brand-bubble ym" href="brands/yummybaby/" aria-label="芽米寶貝 林口門市"><img src="assets/yummybaby.svg" alt="芽米寶貝" width="96" height="39"><span><img src="assets/linkou.svg" alt="林口門市" width="70" height="20"></span></a>
-          <a class="float f2 brand-bubble bd" href="brands/beedoo/" aria-label="貝多媽媽 Beedoo"><img class="bb-mark" src="assets/mark.svg" alt="" width="60" height="60"><img src="assets/wordmark.svg" alt="貝多媽媽 Beedoo" width="96" height="18"></a>
+          <a class="float f2 brand-bubble bd" href="brands/beedoo/" aria-label="貝多媽媽 Beedoomama"><img class="bb-mark" src="assets/mark.svg" alt="" width="60" height="60"><img src="assets/wordmark.svg" alt="貝多媽媽 Beedoomama" width="96" height="18"></a>
           ${/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?`<a class="float f3 line-bubble" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener" aria-label="加入貝多媽媽官方 LINE">${LINE_BUDDY}<b>${HW_JOIN}</b><span>${HW_TAP}</span></a>`:`<div class="float f3" style="background:${ARTBG('mama')};border-radius:30%;padding:8%">${ART('bottle')}</div>`}
           <div class="float f4" style="background:#fff;border-radius:50%;padding:8%">${ART('box')}</div>
           <div class="hero-mark">${LOGO_MARK}</div>
