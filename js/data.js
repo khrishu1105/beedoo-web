@@ -43,7 +43,7 @@ window.BDM = {
     { id: 'adv',    name: '炊飯・燴料・麵', en: 'Next Step',  color: 'sky',    desc: '13 個月以上，練習咀嚼' },
     { id: 'snack',  name: '點心・米餅', en: 'Snacks',         color: 'mint',   desc: '米餅、凍乾、肉鬆、貝果、饅頭' },
     { id: 'mama',   name: '媽媽養生',   en: 'For Mama',       color: 'cream',  desc: '滴雞精、木耳飲、月子養生餐' },
-    { id: 'water',  name: '淨水・好水', en: 'Water',          color: 'sky',    desc: 'EVERPOLL 愛科濾淨，泡奶喝水、洗澡用水' }
+    { id: 'water',  name: '淨水・好水', en: 'Water',          color: 'sky',    desc: 'EVERPOLL 愛科濾淨，飲水機、淨水與沐浴' }
   ],
 
   /* 系列商品：一個系列一頁，口味用 flavors 選
@@ -118,7 +118,7 @@ window.BDM = {
     { id: 'mm-confine', cat: 'mama', name: '孕期月子養生餐', spec: '單日份', unit: '日', price: 680, temp: 'frozen', art: 'pot', own: true, todo: true, age: '',
       desc: '一天份湯品與主食，可預訂連續配送。' },
     // ── 淨水・好水（EVERPOLL 愛科濾淨，林口門市代理；售價同原廠官網）──
-    { id: 'EP-RO115AI', cat: 'water', name: '智能RO快煮壺', model: 'RO-115AI', spec: '桌上型・免安裝', unit: '台', price: 13800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai.webp', age: '', tag: '泡奶推薦',
+    { id: 'EP-RO115AI', cat: 'water', name: '智能RO快煮壺', model: 'RO-115AI', spec: '桌上型・免安裝', unit: '台', price: 13800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai.webp', age: '', tag: '免安裝',
       desc: '放在桌上就能用的 RO 快煮壺，不用打牆、不用接管線，租屋或不方便裝機的家庭也適合。' },
     { id: 'EP-RO115AI-F', cat: 'water', name: 'RO-115AI 專用濾芯組（三入）', model: 'RO-AI-1Y', spec: '三入組', unit: '組', price: 2478, temp: 'ambient', art: 'box', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai-filter.webp', age: '',
       desc: '智能RO快煮壺 RO-115AI 專用的三支濾芯，定期更換維持出水品質。' },
@@ -169,14 +169,14 @@ window.BDM = {
   // 合作品牌（首頁品牌橫幅、品牌頁；之後新品牌加在這裡）
   brands: [
     { id: 'yummybaby', name: '芽米寶貝', logo: 'assets/yummybaby.svg', match: '芽米寶貝', desc: '嬰幼兒副食品專賣，寶寶泥、高湯粥、炊飯、米餅。林口門市為芽米寶貝經銷門市。' },
-    { id: 'everpoll', name: 'EVERPOLL 愛科濾淨', logo: 'assets/brands/everpoll/logo.svg', match: 'EVERPOLL', desc: '台灣的淨水設備品牌，林口門市代理。泡奶、喝水、洗澡用水，挑適合家裡的一台。原廠客服 0800-617-777。' },
+    { id: 'everpoll', name: 'EVERPOLL 愛科濾淨', logo: 'assets/brands/everpoll/logo.svg', match: 'EVERPOLL', desc: '台灣的淨水設備品牌，林口門市代理。飲水機、淨水器與沐浴除氯，挑適合家裡的一台。原廠客服 0800-617-777。' },
     { id: 'beadooma', name: '貝多媽媽', logo: 'assets/logo.svg', match: '貝多媽媽', desc: '林口門市自家商品：滴雞精、8more 白木耳飲、月子養生餐。' }
   ],
 
   // 首頁上方推廣輪播（照順序輪播，link 是站內路徑）
   promos: [
     { title: '新春年貨開賣', sub: '年前冷凍宅配 1/28 收單，自取外送可以再晚一點', link: 'shop/cny/', cta: '逛年貨', color: 'rose', art: 'gift' },
-    { title: '泡奶的水，也挑好一點', sub: 'EVERPOLL 智能RO快煮壺，桌上型免安裝', link: 'products/EP-RO115AI/', cta: '看商品', color: 'sky', img: 'assets/brands/everpoll/ro115ai.webp' },
+    { title: 'EVERPOLL 淨水新上架', sub: '智能RO快煮壺，桌上型免安裝', link: 'products/EP-RO115AI/', cta: '看商品', color: 'sky', img: 'assets/brands/everpoll/ro115ai.webp' },
     { title: '你寄餐，我外送', sub: '寄餐 40 贈 8，再送 3 次週四外送', link: 'store/', cta: '看寄餐', color: 'butter', art: 'box' },
     { title: '幫寶寶排一週菜單', sub: '選月齡，7 天口味自動排好', link: 'menu/', cta: '開始排', color: 'mint', art: 'bowl' }
   ],
