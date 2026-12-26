@@ -122,7 +122,7 @@
           <div class="float f1" style="background:${ARTBG('baby')};border-radius:50%;padding:8%">${ART('bowl')}</div>
           <div class="float f2" style="background:${ARTBG('snack')};border-radius:30%;padding:8%">${ART('cracker')}</div>
           <div class="float f3" style="background:${ARTBG('mama')};border-radius:30%;padding:8%">${ART('bottle')}</div>
-          <div class="float f4" style="background:#fff;border-radius:50%;padding:8%">${ART('box')}</div>
+          ${/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?`<a class="float f4 line-bubble" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener" aria-label="加入貝多媽媽官方 LINE">${LINE_BUDDY}<b>${HW_JOIN}</b><span>${HW_TAP}</span></a>`:`<div class="float f4" style="background:#fff;border-radius:50%;padding:8%">${ART('box')}</div>`}
           <div class="hero-mark">${LOGO_MARK}</div>
           <div class="sticker"><span>寄餐<br><b style="font-size:1.45em">40贈8</b><br>送3次外送</span></div>
         </div>
@@ -150,7 +150,7 @@
           <h2>寶寶幾個月？<br>照月齡挑</h2>
           <p>第一次買副食品不知道從哪開始？照寶寶月齡往下找，每一階段適合的系列都整理好了。也可以讓網站照月齡，用芽米的口味幫你排好一週 7 天的菜單。</p>
           <div class="hero-cta"><a class="btn btn-ghost" style="background:#fff;border-color:#fff;box-shadow:0 4px 0 var(--rose-d)" href="menu/">幫寶寶排一週菜單</a>
-          <a class="btn btn-ghost" style="background:transparent;border-color:#fff;color:#fff;box-shadow:none" href="tel:${D.store.phone.replace(/-/g,'')}">打給門市 ${esc(D.store.phone)}</a></div>
+          <a class="btn btn-ghost" style="background:transparent;border-color:#fff;color:#fff;box-shadow:none" href="tel:${D.store.phone.replace(/-/g,'')}">打給門市 ${esc(D.store.phone)}</a>${D.store.lineUrl?`<a class="btn btn-line" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">加入官方 LINE</a>`:''}</div>
           <div class="cloud">${CLOUD}</div>
         </div>
         <ol class="ages">

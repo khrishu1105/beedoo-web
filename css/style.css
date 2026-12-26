@@ -571,3 +571,26 @@ table.t td{padding:10px 0;border-top:1px dashed var(--line)}
 .map-load{width:100%;height:100%;min-height:380px;display:grid;place-content:center;gap:6px;text-align:center;background:var(--sky-l);color:var(--ink)}
 .map-load span{font-size:34px}.map-load small{color:var(--ink-2)}
 .map-load:hover{background:#dbe6fb}
+
+/* 官方 LINE：hero 大泡泡、header 圖示、手機選單 */
+.float.line-bubble{width:34%;right:0;bottom:-3%;padding:clamp(12px,2.6vw,20px) clamp(10px,2vw,16px) clamp(14px,2.6vw,20px)!important;background:#06C755;border-radius:50%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-align:center;box-shadow:0 6px 0 #04A346;z-index:3;text-decoration:none;transition:transform .2s}
+.float.line-bubble:hover{transform:translateY(-3px) scale(1.03)}
+.line-bubble svg.line-buddy{width:62%;height:auto;margin-bottom:2px}
+.line-buddy .lb-b,.line-buddy .lb-w{fill:#fff}.line-buddy .lb-p{fill:#FFD6DB}
+.line-bubble b{display:block;width:84%;color:#fff;line-height:0}
+.line-bubble b svg{width:100%;height:auto}
+.line-bubble span{display:block;width:62%;background:#fff;color:#04A346;border-radius:999px;padding:5px 9%;margin-top:6px;line-height:0}
+.line-bubble span svg{width:100%;height:auto}
+.hdr-line{background:#06C755}.hdr-line:hover{background:#04A346}
+.hdr-line svg{fill:#fff;stroke:none}
+.mnav a.mnav-line{margin-top:14px;border:0;background:#06C755;color:#fff;border-radius:999px;text-align:center;font-size:20px;box-shadow:0 4px 0 #04A346}
+/* header 多一顆 LINE 後的空間調整 */
+.hdr-act{gap:2px}
+@media (max-width:1480px){.hdr .wrap{gap:16px}.nav{gap:0}.nav a{padding:8px 8px;font-size:14.5px}}
+@media (max-width:1180px){.nav a.hot::after{display:none}.nav a{padding:8px 6px;font-size:14px}}
+@media (max-width:640px){.hdr-act .icon-btn{width:38px;height:38px}.hdr-act .icon-btn svg{width:20px;height:20px}}
+@media (max-width:360px){.hdr-act .icon-btn{width:34px;height:34px}}
+@media (max-width:1180px){.nav{display:none}.burger{display:grid}.hdr-act{margin-left:auto}}
+@media (max-width:430px){.hdr .wrap{gap:8px}.brand .bdm-logo{height:27px}.co-brand{margin-left:7px;padding-left:7px}.co-brand img{height:19px}.hdr-act .icon-btn{width:36px;height:36px}}
+@media (max-width:360px){.brand .bdm-logo{height:22px}.co-brand{margin-left:5px;padding-left:5px}.co-brand img{height:16px}.hdr-act .icon-btn{width:33px;height:33px}.hdr-act .icon-btn svg{width:18px;height:18px}}
+@media (max-width:860px){.sticker{top:36%}}
