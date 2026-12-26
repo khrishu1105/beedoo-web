@@ -34,7 +34,7 @@
     ss.set('bdm-line', {st, nonce, ret: ret||'member'});
     const redirect = new URL('member/', document.baseURI).href;   // 要跟 LINE 後台的 Callback URL 一字不差
     location.href = 'https://access.line.me/oauth2/v2.1/authorize?' + new URLSearchParams({
-      response_type:'code', client_id:A.lineChannelId, redirect_uri:redirect, state:st, scope:'openid profile', nonce });
+      response_type:'code', client_id:A.lineChannelId, redirect_uri:redirect, state:st, scope:'openid profile', nonce, bot_prompt:'aggressive' });  // 登入後接著邀請加官方帳號好友
   }
   // 從 LINE 導回 /member/?code=…&state=… 時呼叫；回傳 ret，失敗丟錯
   async function finishLogin(){
