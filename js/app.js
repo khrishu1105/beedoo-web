@@ -259,7 +259,7 @@
       ${!c||['meal','adv','snack'].includes(c.id)?`<div class="filters" role="group" aria-label="依月齡">
         ${[['all','全部月齡'],['a','4–6 個月'],['b','7–12 個月'],['c','13 個月以上']].map(([k,l])=>`<button class="chip ${age===k?'on':''}" data-age="${k}">${l}</button>`).join('')}
       </div>`:''}
-      ${c&&c.id==='water'?`<a class="lst-banner" href="brands/everpoll/"><b>EVERPOLL 愛科濾淨・林口門市代理</b><span>售價同原廠，需安裝的機型由門市聯絡安裝時間 ›</span></a>`:''}
+      ${c&&c.id==='water'?`<a class="lst-banner" href="${esc(D.store.lineUrl||'brands/everpoll/')}"${D.store.lineUrl?' target="_blank" rel="noopener"':''}><b>EVERPOLL 愛科濾淨・林口門市代理</b><span>需要安裝的機型，請加官方 LINE 詢問 ›</span></a>`:''}
       ${(()=>{ const ls=list.filter(p=>LISTCATS.includes(p.cat)), cs=list.filter(p=>!LISTCATS.includes(p.cat));
         if(!ls.length&&!cs.length) return '<p class="empty">這個月齡目前沒有商品</p>';
         return `${ls.length?`<p class="hint lst-note">每個口味一行，按「加入」就放進購物車。依門市 ${esc(D.menuVersion||'')} 版訂購單，季節與冬季限定口味以門市現貨為準。</p>${ls.length>2?`<nav class="filters lst-jump" aria-label="跳到系列">${ls.map(p=>`<a class="chip" href="${CUR.rel}#s-${p.id}">${esc(p.id.length<=3?p.id+' ':'')}${esc(p.name)}</a>`).join('')}</nav>`:''}${ls.map(seriesHTML).join('')}`:''}
@@ -272,7 +272,7 @@
     const p=byId(id); if(!p) return V.notfound();
     const c=catOf(p.cat);
     const fs0=flavorsOf(p);
-    setMeta(`${p.brand==='芽米寶貝'?'芽米寶貝 ':''}${p.name}｜芽米寶貝林口門市・貝多媽媽`, `${p.brand==='芽米寶貝'?'芽米寶貝':''}${p.name}（${p.spec}）${fs0.length>1?'，共 '+fs0.length+' 種'+VAR(p)+'：'+fs0.slice(0,4).map(f=>f.name).join('、')+'等':''}。${p.desc||c.desc} ${p.brand==='EVERPOLL'?'EVERPOLL 愛科濾淨林口門市代理，售價同原廠。':'林口門市自取、週四外送、冷凍宅配。'}`);
+    setMeta(`${p.brand==='芽米寶貝'?'芽米寶貝 ':''}${p.name}｜芽米寶貝林口門市・貝多媽媽`, `${p.brand==='芽米寶貝'?'芽米寶貝':''}${p.name}（${p.spec}）${fs0.length>1?'，共 '+fs0.length+' 種'+VAR(p)+'：'+fs0.slice(0,4).map(f=>f.name).join('、')+'等':''}。${p.desc||c.desc} ${p.brand==='EVERPOLL'?'EVERPOLL 愛科濾淨，林口門市代理。':'林口門市自取、週四外送、冷凍宅配。'}`);
     setProductLD(p);
     const rel=D.products.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,4);
     const fs=flavorsOf(p), sel=fs[0];
@@ -297,6 +297,7 @@
             <div class="qty"><button data-qd="-1" aria-label="減少">−</button><input id="qty" value="1" inputmode="numeric" aria-label="數量"><button data-qd="1" aria-label="增加">+</button></div>
             <button class="btn btn-rose" id="addBtn" style="flex:1">加入購物車</button>
           </div>`}
+          ${p.install?`<div class="note inst-note"><b>這台需要安裝</b><br>安裝時間與地點，請加官方 LINE 詢問。${D.store.lineUrl?`<a class="btn btn-line btn-sm" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">加官方 LINE 詢問安裝</a>`:''}</div>`:''}
           ${p.temp==='frozen'?`<div class="note">冷凍商品可以選「寄餐」：40 組贈 8 組，放門市冷凍庫分次拿，再送 3 次週四外送。</div>`:''}
           ${(p.cat==='meal'||p.cat==='adv')?`<div class="note" style="background:#fff;border:1.5px solid var(--line)"><b>小提醒</b><br>${esc(D.tips)}</div>`:''}
         </div>

@@ -117,7 +117,7 @@ window.BDM = {
       desc: '店裡招牌，冰過更好喝。' },
     { id: 'mm-confine', cat: 'mama', name: '孕期月子養生餐', spec: '單日份', unit: '日', price: 680, temp: 'frozen', art: 'pot', own: true, todo: true, age: '',
       desc: '一天份湯品與主食，可預訂連續配送。' },
-    // ── 淨水・好水（EVERPOLL 愛科濾淨，林口門市代理；售價同原廠官網）──
+    // ── 淨水・好水（EVERPOLL 愛科濾淨，林口門市代理）──
     { id: 'EP-RO115AI', cat: 'water', name: '智能RO快煮壺', model: 'RO-115AI', spec: '桌上型・免安裝', unit: '台', price: 13800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai.webp', age: '', tag: '免安裝',
       desc: '放在桌上就能用的 RO 快煮壺，不用打牆、不用接管線，租屋或不方便裝機的家庭也適合。' },
     { id: 'EP-RO115AI-F', cat: 'water', name: 'RO-115AI 專用濾芯組（三入）', model: 'RO-AI-1Y', spec: '三入組', unit: '組', price: 2478, temp: 'ambient', art: 'box', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai-filter.webp', age: '',
@@ -125,11 +125,11 @@ window.BDM = {
     { id: 'EP-RO115AI-P', cat: 'water', name: '智能RO快煮壺 多功能水壺', model: 'RO-115AI08', spec: '單個', unit: '個', price: 700, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai-pot.webp', age: '',
       desc: 'RO-115AI 的替換水壺，多一個輪流使用、清洗更方便。' },
     { id: 'EP-TLS', cat: 'water', name: '智能感應冰熱飲水機', model: 'TLS-UV-B／TLS-UV-W', spec: '直立式・需安裝', unit: '台', price: 19800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/tls-uv.webp', age: '', install: true,
-      desc: '直立式冰熱飲水機，有曜黑、雪花白兩色。下單後由門市聯絡安裝時間。', flavors: [['B','曜黑'],['W','雪花白']] },
+      desc: '直立式冰熱飲水機，有曜黑、雪花白兩色。', flavors: [['B','曜黑'],['W','雪花白']] },
     { id: 'EP-EP168', cat: 'water', name: '廚下型雙溫無壓飲水機', model: 'EP-168', spec: '廚下型・需安裝', unit: '台', price: 18500, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ep168.webp', age: '', install: true,
-      desc: '裝在廚房水槽下方，檯面只留一支出水龍頭。下單後由門市聯絡安裝時間。' },
+      desc: '裝在廚房水槽下方，檯面只留一支出水龍頭。' },
     { id: 'EP-EP166', cat: 'water', name: '廚下型雙溫無壓飲水機 mini', model: 'EP-166 mini', spec: '廚下型・需安裝', unit: '台', price: 17000, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ep166mini.webp', age: '', install: true, tag: '新品',
-      desc: '機身更小的廚下型雙溫飲水機，水槽下空間有限也放得下。下單後由門市聯絡安裝時間。' },
+      desc: '機身更小的廚下型雙溫飲水機，水槽下空間有限也放得下。' },
     { id: 'EP-GS680', cat: 'water', name: '除氯沐浴器', model: 'GS-680', spec: '單個', unit: '個', price: 6280, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/gs680.webp', age: '',
       desc: '裝在蓮蓬頭前的除氯沐浴器，全家洗澡用水都能用。' },
     { id: 'EP-GS680F', cat: 'water', name: '除氯沐浴器專用濾心', model: 'GS-680F', spec: '單支', unit: '支', price: 2950, temp: 'ambient', art: 'box', brand: 'EVERPOLL', img: 'assets/brands/everpoll/gs680f.webp', age: '',
@@ -169,7 +169,7 @@ window.BDM = {
   // 合作品牌（首頁品牌橫幅、品牌頁；之後新品牌加在這裡）
   brands: [
     { id: 'yummybaby', name: '芽米寶貝', logo: 'assets/yummybaby.svg', match: '芽米寶貝', desc: '嬰幼兒副食品專賣，寶寶泥、高湯粥、炊飯、米餅。林口門市為芽米寶貝經銷門市。' },
-    { id: 'everpoll', name: 'EVERPOLL 愛科濾淨', logo: 'assets/brands/everpoll/logo.svg', match: 'EVERPOLL', desc: '台灣的淨水設備品牌，林口門市代理。飲水機、淨水器與沐浴除氯，挑適合家裡的一台。原廠客服 0800-617-777。' },
+    { id: 'everpoll', name: 'EVERPOLL 愛科濾淨', logo: 'assets/brands/everpoll/logo.svg', match: 'EVERPOLL', desc: '台灣的淨水設備品牌，林口門市代理。飲水機、淨水器與沐浴除氯，挑適合家裡的一台。需要安裝的機型，請加官方 LINE 詢問。' },
     { id: 'beadooma', name: '貝多媽媽', logo: 'assets/logo.svg', match: '貝多媽媽', desc: '林口門市自家商品：滴雞精、8more 白木耳飲、月子養生餐。' }
   ],
 
