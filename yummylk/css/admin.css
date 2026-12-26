@@ -119,3 +119,5 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:14px;padding:6px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;transition:.25s;z-index:80;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media print{.ah,.alert,.sh-top,.no-print,.sheet-bg{display:none!important}.sheet,.sheet-in{position:static;display:block;width:auto;box-shadow:none}main{display:none}}
+
+.ah-me .me-name{border:0;background:none;padding:4px 2px;font-size:14px;color:var(--ink-2);text-decoration:underline dotted;text-underline-offset:3px}

@@ -32,7 +32,7 @@
       if(e.code==='not_staff') return showNotStaff();
       main.innerHTML=`<p class="center pad">${esc(e.message)}</p>`; return;
     }
-    $('#me').innerHTML=`<span>${esc(st.me.name)}${st.me.role==='owner'?'（老闆）':''}</span><a href="./" style="font-size:13px">官網</a><button data-logout>登出</button>`;
+    $('#me').innerHTML=`<button class="me-name" data-rename title="改我的稱呼">${esc(st.me.name)}${st.me.role==='owner'?'（老闆）':''} ✎</button><a href="./" style="font-size:13px">官網</a><button data-logout>登出</button>`;
     $('#tabs').hidden=false; $('#staffTab').hidden = st.me.role!=='owner';
     const h=(location.hash||'').slice(1); if(['orders','products','members','staff'].includes(h)) st.tab=h;
     show(st.tab);
@@ -244,7 +244,7 @@
       <div id="slist"><p class="muted center pad">載入中…</p></div>`;
     try{ const r=await api('?op=staff');
       $('#slist').innerHTML=r.staff.map(s=>`<div class="mc"><div><div class="nm">${esc(s.display_name)}${s.role==='owner'?'（老闆）':''}</div><div class="muted" style="font-size:13px">LINE：${esc(s.members?.line_display_name||'')}</div></div>
-        <div class="r">${s.role==='owner'?'':`<button class="tg ${s.active?'on-act':''}" data-staff="${esc(s.member_id)}" data-v="${s.active}">${s.active?'可以使用':'已停用'}</button>`}</div></div>`).join('');
+        <div class="r"><button class="b b-soft b-sm" data-rename-staff="${esc(s.member_id)}" data-name="${esc(s.display_name)}">改稱呼</button> ${s.role==='owner'?'':`<button class="tg ${s.active?'on-act':''}" data-staff="${esc(s.member_id)}" data-v="${s.active}">${s.active?'可以使用':'已停用'}</button>`}</div></div>`).join('');
     }catch(e){ $('#slist').innerHTML=`<p class="center pad">${esc(e.message)}</p>`; }
   }
 
@@ -271,6 +271,14 @@
       if(t.hasAttribute('data-print')) return window.print();
     }
     if(t.dataset.tg){ const v=t.dataset.v!=='true'; if(t.dataset.tg==='is_active'&&!v&&!confirm('下架後官網不能下單，確定？')) return; return setProduct(t.dataset.id, t.dataset.flavor, t.dataset.tg, v); }
+    if(t.hasAttribute('data-rename')||t.dataset.renameStaff){
+      const self=t.hasAttribute('data-rename'); const old=self?st.me.name:t.dataset.name;
+      const v=(prompt(self?'你的稱呼（店裡看到的名字，例如：老闆、陳先生）':'這位店員的稱呼',old)||'').trim();
+      if(!v||v===old) return; if(v.length>20) return toast('稱呼最多 20 個字');
+      try{ await post(self?{op:'rename',name:v}:{op:'rename',name:v,member_id:t.dataset.renameStaff}); toast('稱呼已更新');
+        if(self){ st.me.name=v; $('.me-name').textContent=`${v}${st.me.role==='owner'?'（老闆）':''} ✎`; }
+        if(st.tab==='staff') staffView(); }catch(err){ toast(err.message); }
+      return; }
     if(t.dataset.staff){ const v=t.dataset.v!=='true'; try{ await post({op:'staff_set',member_id:t.dataset.staff,active:v}); toast(v?'已恢復':'已停用'); staffView(); }catch(err){ toast(err.message); } }
   });
   document.addEventListener('change', e=>{
