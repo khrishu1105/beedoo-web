@@ -27,7 +27,11 @@
   async function checkVersion(){
     if(!MY_VER) return;
     try{ const r=await fetch(new URL('admin/ver.json?t='+Date.now(),document.baseURI),{cache:'no-store'}); if(!r.ok) return;
-      const j=await r.json(); if(j.v&&j.v!==MY_VER){ if(cur) pendingReload=true; else location.reload(); } }catch(e){}
+      const j=await r.json(); if(!j.v||j.v===MY_VER) return;
+      // 同一個新版本只自動更新一次（防止快取還沒更新時一直重新整理）；網址帶 ?v= 才拿得到新的頁面
+      const k='bdm-upd-'+j.v; try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); }catch(e){ return; }
+      const go=()=>location.replace(location.pathname+'?v='+j.v+location.hash);
+      if(cur) pendingReload=go; else go(); }catch(e){}
   }
   const st = { me:null, tab:'orders', filter:'new', q:'', orders:[], counts:{}, lastNew:null, products:null };
 
@@ -134,7 +138,7 @@
     try{ cur=await api('?op=order&no='+encodeURIComponent(no)); renderOrder(); }
     catch(e){ box.innerHTML=`<div class="sh-top"><h2>${esc(no)}</h2><button class="sh-x" data-close>×</button></div><p class="center pad">${esc(e.message)}</p>`; }
   }
-  function closeSheet(){ if(pendingReload) return location.reload(); const sh=$('#sheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden','true'); document.body.style.overflow=''; cur=null; }
+  function closeSheet(){ if(pendingReload) return pendingReload(); const sh=$('#sheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden','true'); document.body.style.overflow=''; cur=null; }
   function actions(o){
     const ship=DELIVERY.includes(o.ship_method);
     const A=[];   // [到哪個狀態, 按鈕字, 樣式]
