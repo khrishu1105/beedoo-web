@@ -12,9 +12,9 @@ window.BDM = {
     address: '新北市林口區文化三路一段468號',
     phone: '02-2600-5619',           // 對外電話（12/26 確認）
     email: 'beedoomama@gmail.com',
-    hours: '',                       // TODO 營業時間（空白時頁面顯示「請來電確認」）
+    hours: '每天 11:30–20:30',        // 12/26 依 Google 商家檔案
     line: '',                         // TODO LINE 官方帳號 ID（空白時不顯示）
-    lineUrl: '',                      // TODO 加 LINE 好友網址（例如 https://lin.ee/xxxx），空字串時「加 LINE」按鈕會隱藏
+    lineUrl: 'https://lin.ee/fSWDILD', // 加 LINE 好友網址（12/26 Khris 提供，與 Google 商家檔案相同）
     mapQuery: '貝多媽媽 芽米寶貝 林口門市 文化三路一段468號'
   },
 

@@ -207,9 +207,9 @@
             <dt>地址</dt><dd>${esc(D.store.address)}</dd>
             <dt>電話</dt><dd><a href="tel:${D.store.phone.replace(/-/g,'')}">${esc(D.store.phone)}</a></dd>
             ${D.store.hours?`<dt>時間</dt><dd>${esc(D.store.hours)}</dd>`:'<dt>時間</dt><dd>請來電確認</dd>'}
-            ${D.store.line?`<dt>LINE</dt><dd>${esc(D.store.line)}</dd>`:''}
+            ${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<dt>LINE</dt><dd><a href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">加 LINE 好友</a></dd>`:''}
           </dl>
-          <a class="btn btn-rose btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(D.store.mapQuery)}">Google 地圖導航</a>
+          <a class="btn btn-rose btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(D.store.mapQuery)}">Google 地圖導航</a> ${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line btn-sm" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">加 LINE 好友</a>`:''}
         </div>
         <div class="map rv"><button class="map-load" data-map="https://maps.google.com/maps?q=${encodeURIComponent(D.store.address)}&z=16&output=embed"><span>📍</span><b>${esc(D.store.address)}</b><small>點一下載入地圖</small></button></div>
       </div>
@@ -269,7 +269,7 @@
             <div><small>保存</small><b>${p.temp==='frozen'?'冷凍 −18°C':'常溫'}</b></div>
             <div><small>配送</small><b>${p.temp==='frozen'?'冷凍宅配／寄餐':'常溫宅配'}</b></div>
           </div>
-          ${p.todo?`<div class="buy-row"><a class="btn btn-rose" style="flex:1" href="tel:${D.store.phone.replace(/-/g,'')}">打電話問門市 ${esc(D.store.phone)}</a></div>`:`<div class="buy-row">
+          ${p.todo?`<div class="buy-row"><a class="btn btn-rose" style="flex:1" href="tel:${D.store.phone.replace(/-/g,'')}">打電話問門市 ${esc(D.store.phone)}</a>${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line" style="flex:1" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">LINE 詢問</a>`:''}</div>`:`<div class="buy-row">
             <div class="qty"><button data-qd="-1" aria-label="減少">−</button><input id="qty" value="1" inputmode="numeric" aria-label="數量"><button data-qd="1" aria-label="增加">+</button></div>
             <button class="btn btn-rose" id="addBtn" style="flex:1">加入購物車</button>
           </div>`}
@@ -323,7 +323,7 @@
             <div class="sum-row total"><span>合計</span><span class="num" id="grand"></span></div>
             ${D.live.pay?`<button class="btn btn-rose btn-block" type="submit">前往付款</button>
             <div class="secure"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>付款由綠界科技處理，全程 HTTPS 加密，本站不儲存卡號</div>`:`<button class="btn btn-rose btn-block" type="submit">複製訂單</button>
-            <a class="btn btn-ghost btn-block" style="margin-top:12px" href="tel:${D.store.phone.replace(/-/g,'')}">打電話訂購 ${esc(D.store.phone)}</a>`}
+            <a class="btn btn-ghost btn-block" style="margin-top:12px" href="tel:${D.store.phone.replace(/-/g,'')}">打電話訂購 ${esc(D.store.phone)}</a>${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">開啟 LINE 傳給門市</a>`:''}`}
           </div>
         </aside>
       </form>
@@ -361,7 +361,7 @@
     const st=ss.get('bdm-auth',{step:'login'}), m=D.demoMember;
     const head=`<div class="auth-mark">${LOGO_MARK}</div>`;
     if(!D.live.member) return `<div class="page"><div class="wrap auth">${head}<h1>會員線上查詢即將開放</h1><p style="color:var(--ink-2)">之後用 LINE 登入、驗證手機，就能查到門市會員點數與寄餐餘額。現在想查寄餐，請直接問門市。</p>
-      <div class="panel"><a class="btn btn-rose btn-block" href="tel:${D.store.phone.replace(/-/g,'')}">打電話問門市 ${esc(D.store.phone)}</a></div></div></div>`;
+      <div class="panel"><a class="btn btn-rose btn-block" href="tel:${D.store.phone.replace(/-/g,'')}">打電話問門市 ${esc(D.store.phone)}</a>${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">LINE 問門市</a>`:''}</div></div></div>`;
     if(st.step==='login') return `<div class="page"><div class="wrap auth">${head}<h1>會員登入</h1><p style="color:var(--ink-2)">門市會員第一次登入，驗證手機後會自動帶入店裡的資料</p>
       <div class="panel"><button class="btn btn-line btn-block" data-auth="line">使用 LINE 登入</button>
       <p class="hint" style="text-align:center;margin:14px 0 0">我們只會取得你的 LINE 顯示名稱與識別碼，不會取得好友名單或聊天內容</p></div></div></div>`;
