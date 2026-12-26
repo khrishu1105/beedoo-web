@@ -121,8 +121,8 @@
           <div class="hero-blob"></div>
           <div class="float f1" style="background:${ARTBG('baby')};border-radius:50%;padding:8%">${ART('bowl')}</div>
           <div class="float f2" style="background:${ARTBG('snack')};border-radius:30%;padding:8%">${ART('cracker')}</div>
-          <div class="float f3" style="background:${ARTBG('mama')};border-radius:30%;padding:8%">${ART('bottle')}</div>
-          ${/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?`<a class="float f4 line-bubble" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener" aria-label="加入貝多媽媽官方 LINE">${LINE_BUDDY}<b>${HW_JOIN}</b><span>${HW_TAP}</span></a>`:`<div class="float f4" style="background:#fff;border-radius:50%;padding:8%">${ART('box')}</div>`}
+          ${/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?`<a class="float f3 line-bubble" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener" aria-label="加入貝多媽媽官方 LINE">${LINE_BUDDY}<b>${HW_JOIN}</b><span>${HW_TAP}</span></a>`:`<div class="float f3" style="background:${ARTBG('mama')};border-radius:30%;padding:8%">${ART('bottle')}</div>`}
+          <div class="float f4" style="background:#fff;border-radius:50%;padding:8%">${ART('box')}</div>
           <div class="hero-mark">${LOGO_MARK}</div>
           <div class="sticker"><span>寄餐<br><b style="font-size:1.45em">40贈8</b><br>送3次外送</span></div>
         </div>

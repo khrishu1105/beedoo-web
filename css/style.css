@@ -573,7 +573,7 @@ table.t td{padding:10px 0;border-top:1px dashed var(--line)}
 .map-load:hover{background:#dbe6fb}
 
 /* 官方 LINE：hero 大泡泡、header 圖示、手機選單 */
-.float.line-bubble{width:34%;right:0;bottom:-3%;padding:clamp(12px,2.6vw,20px) clamp(10px,2vw,16px) clamp(14px,2.6vw,20px)!important;background:#06C755;border-radius:50%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-align:center;box-shadow:0 6px 0 #04A346;z-index:3;text-decoration:none;transition:transform .2s}
+.float.line-bubble{width:34%;left:0;right:auto;bottom:-2%;padding:clamp(12px,2.6vw,20px) clamp(10px,2vw,16px) clamp(14px,2.6vw,20px)!important;background:#06C755;border-radius:50%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-align:center;box-shadow:0 6px 0 #04A346;z-index:3;text-decoration:none;transition:transform .2s}
 .float.line-bubble:hover{transform:translateY(-3px) scale(1.03)}
 .line-bubble svg.line-buddy{width:62%;height:auto;margin-bottom:2px}
 .line-buddy .lb-b,.line-buddy .lb-w{fill:#fff}.line-buddy .lb-p{fill:#FFD6DB}
@@ -593,4 +593,3 @@ table.t td{padding:10px 0;border-top:1px dashed var(--line)}
 @media (max-width:1180px){.nav{display:none}.burger{display:grid}.hdr-act{margin-left:auto}}
 @media (max-width:430px){.hdr .wrap{gap:8px}.brand .bdm-logo{height:27px}.co-brand{margin-left:7px;padding-left:7px}.co-brand img{height:19px}.hdr-act .icon-btn{width:36px;height:36px}}
 @media (max-width:360px){.brand .bdm-logo{height:22px}.co-brand{margin-left:5px;padding-left:5px}.co-brand img{height:16px}.hdr-act .icon-btn{width:33px;height:33px}.hdr-act .icon-btn svg{width:18px;height:18px}}
-@media (max-width:860px){.sticker{top:36%}}
