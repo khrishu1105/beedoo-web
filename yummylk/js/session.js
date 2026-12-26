@@ -29,23 +29,32 @@
   }
   const rand = () => { const b=new Uint8Array(16); crypto.getRandomValues(b); return [...b].map(x=>x.toString(16).padStart(2,'0')).join(''); };
   // ret：登入後要回到哪裡（'member' 或 'admin'）
+  // state 格式：隨機碼.nonce.ret。
+  // 手機按 LINE 登入常會跳到 LINE App，回來時可能開在新分頁或 LINE 內建瀏覽器，原分頁存的資料拿不到。
+  // 所以先存 localStorage（同瀏覽器的新分頁也讀得到）；真的換了瀏覽器，再從 state 本身取回 nonce 與去處。
   function lineLogin(ret){
-    const st=rand(), nonce=rand();
-    ss.set('bdm-line', {st, nonce, ret: ret||'member'});
+    const nonce=rand(), r=(ret||'member').replace(/[^a-z]/g,''), st=rand()+'.'+nonce+'.'+r;
+    ls.set('bdm-line', {st, nonce, ret: r, at: Date.now()});
     const redirect = new URL('member/', document.baseURI).href;   // 要跟 LINE 後台的 Callback URL 一字不差
     location.href = 'https://access.line.me/oauth2/v2.1/authorize?' + new URLSearchParams({
       response_type:'code', client_id:A.lineChannelId, redirect_uri:redirect, state:st, scope:'openid profile', nonce, bot_prompt:'aggressive' });  // 登入後接著邀請加官方帳號好友
   }
   // 從 LINE 導回 /member/?code=…&state=… 時呼叫；回傳 ret，失敗丟錯
   async function finishLogin(){
-    const q = new URLSearchParams(location.search), code=q.get('code'), state=q.get('state'), saved=ss.get('bdm-line');
+    const q = new URLSearchParams(location.search), code=q.get('code'), state=q.get('state')||'', saved=ls.get('bdm-line')||ss.get('bdm-line');
     history.replaceState(null, '', location.pathname);
-    if(q.get('error')) throw new Error('你取消了 LINE 登入');
-    if(!code || !saved || saved.st !== state) throw new Error('登入逾時，請再按一次 LINE 登入');
-    ss.del('bdm-line');
-    const r = await call('line-login-callback', {method:'POST', body:{code, nonce:saved.nonce}});
+    if(q.get('error')) throw new Error(q.get('error')==='access_denied'?'你取消了 LINE 登入':'LINE 登入沒有完成，請再試一次');
+    const parts = state.split('.');
+    if(!code || parts.length!==3 || !/^[0-9a-f]{32}$/.test(parts[1])) throw new Error('登入資料不完整，請再按一次 LINE 登入');
+    // 同一個瀏覽器：一定要對得上（防止別人把他的登入塞給你）；換了瀏覽器（拿不到存檔）才用 state 裡的 nonce
+    const fresh = saved && Date.now()-(saved.at||0) < 15*60000;
+    if(fresh && saved.st !== state) throw new Error('登入逾時，請再按一次 LINE 登入');
+    ls.del('bdm-line'); ss.del('bdm-line');
+    let r;
+    try{ r = await call('line-login-callback', {method:'POST', body:{code, nonce:parts[1]}}); }
+    catch(e){ throw new Error(e.status===401?'LINE 登入驗證沒通過，請再按一次 LINE 登入':e.message); }
     auth.set({token:r.token, exp:r.expires_at, name:r.name, staff:!!r.is_staff});
-    return saved.ret;
+    return parts[2]||'member';
   }
   async function logout(){ try{ await call('member-me', {method:'DELETE'}); }catch(e){} auth.clear(); }
   window.BDMS = { on: !!URL0, loginOn: !!(URL0 && A.lineChannelId), url: URL0, anon: A.anon||'', auth, call, lineLogin, finishLogin, logout,
