@@ -6,6 +6,7 @@
   --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;font:16px/1.6 var(--font);color:var(--ink);background:var(--cream);-webkit-text-size-adjust:100%}
 a{color:inherit}
 button,input,textarea,select{font:inherit;color:inherit}

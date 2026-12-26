@@ -54,10 +54,10 @@
       </div>`).join('');
     // 免運進度：冷凍以冷凍門檻、否則以常溫門檻
     const rule = hasFrozen()? D.shipping.frozen : D.shipping.ambient;
-    const left = Math.max(0, rule.freeOver - sub), pct=Math.min(100, sub/rule.freeOver*100);
+    const left = Math.max(0, (rule.freeOver||0) - sub), pct=rule.freeOver?Math.min(100, sub/rule.freeOver*100):0;
     ft.innerHTML=`
-      <div class="progress">${left>0?`${esc(rule.name)}再買 <b class="num">$${money(left)}</b> 就免運（週四外送滿 699 免運）`:`已達 ${esc(rule.name)} 免運門檻`}
-        <div class="bar"><i style="width:${pct}%"></i></div></div>
+      ${rule.todo||!rule.freeOver?`<div class="progress">門市自取免運；宅配、超商運費由門市確認</div>`:`<div class="progress">${left>0?`${esc(rule.name)}再買 <b class="num">$${money(left)}</b> 就免運`:`已達 ${esc(rule.name)} 免運門檻`}
+        <div class="bar"><i style="width:${pct}%"></i></div></div>`}
       <div class="sum-row"><span>小計</span><span class="num">$${money(sub)}</span></div>
       <div class="sum-row"><span>運費</span><span>結帳時依取貨方式計算</span></div>
       <a class="btn btn-rose btn-block" href="checkout/" data-close>前往結帳</a>`;
@@ -315,20 +315,28 @@
   V.checkout = () => {
     setMeta('結帳｜貝多媽媽');
     const items=cartItems(); if(!items.length) return `<div class="page"><div class="wrap"><h1>結帳</h1><div class="empty"><p>購物車是空的</p><a class="btn btn-rose" href="shop/">去逛逛</a></div></div></div>`;
-    const frozen=hasFrozen(), sel=ss.get('bdm-ship', frozen?'frozen':'ambient');
-    const opts=Object.entries(D.shipping).map(([k,s])=>{
-      const dis = (k==='ambient'&&frozen) || (k==='keep'&&!frozen);
-      return `<label class="opt ${dis?'disabled':''}"><input type="radio" name="ship" value="${k}" ${sel===k&&!dis?'checked':''} ${dis?'disabled':''}><span><b>${esc(s.name)}</b><small>${esc(s.note)}${dis&&k==='ambient'?'（購物車有冷凍商品）':''}${dis&&k==='keep'?'（只限冷凍商品）':''}</small></span><span class="fee" data-fee="${k}"></span></label>`;
+    const frozen=hasFrozen(), ships=Object.entries(D.shipping).filter(([k,s])=>!s.off);
+    const shipDis=k=>((k==='ambient'||k==='cvs')&&frozen)?'（購物車有冷凍商品）':(k==='keep'&&!frozen)?'（只限冷凍商品）':'';
+    let sel=ss.get('bdm-ship','pickup'); if(!D.shipping[sel]||D.shipping[sel].off||shipDis(sel)) sel='pickup';
+    const grp=D.shipping[sel].group||'store';
+    const opts=g=>ships.filter(([k,s])=>(s.group||'store')===g).map(([k,s])=>{ const dis=shipDis(k);
+      return `<label class="opt ${dis?'disabled':''}"><input type="radio" name="ship" value="${k}" ${sel===k&&!dis?'checked':''} ${dis?'disabled':''}><span><b>${esc(s.name)}</b><small>${esc(s.note)}${dis}</small></span><span class="fee" data-fee="${k}"></span></label>`;
     }).join('');
     return `<div class="page"><div class="wrap">
       <div class="crumb"><a href="./">首頁</a> / 結帳</div><h1>結帳</h1>
       <form class="two" id="coForm" novalidate>
         <div>
-          <div class="panel"><h2><span class="n">1</span>取貨方式</h2><div class="opts">${opts}</div></div>
+          <div class="panel"><h2><span class="n">1</span>怎麼拿</h2>
+            <div class="sgroup" role="tablist"><button type="button" role="tab" data-sgroup="store" class="${grp==='store'?'on':''}"><b>到門市拿</b><small>自取・寄餐，免運</small></button><button type="button" role="tab" data-sgroup="home" class="${grp==='home'?'on':''}"><b>送到家</b><small>宅配・超商取貨</small></button></div>
+            <div class="opts" data-sopts="store" ${grp==='store'?'':'hidden'}>${opts('store')}</div>
+            <div class="opts" data-sopts="home" ${grp==='home'?'':'hidden'}>${opts('home')}</div></div>
           <div class="panel"><h2><span class="n">2</span>收件資料</h2>
             <div class="row2"><div class="field"><label for="f-name">姓名</label><input id="f-name" autocomplete="name" required maxlength="20"></div>
             <div class="field"><label for="f-tel">手機</label><input id="f-tel" type="tel" autocomplete="tel" inputmode="numeric" pattern="09[0-9]{8}" placeholder="09xxxxxxxx" required></div></div>
             <div class="field" id="addrField"><label for="f-addr">地址</label><input id="f-addr" autocomplete="street-address" maxlength="80"></div>
+            <div id="cvsField" hidden><div class="row2"><div class="field"><label for="f-cvs">超商</label><select id="f-cvs"><option>7-ELEVEN</option><option>全家</option></select></div>
+              <div class="field"><label for="f-cvs-store">取貨門市</label><input id="f-cvs-store" maxlength="30" placeholder="例如：林口文化門市"></div></div>
+              <div class="field"><label for="f-cvs-no">門市店號（知道的話填）</label><input id="f-cvs-no" inputmode="numeric" maxlength="8"></div></div>
             <div class="field"><label for="f-date">希望到貨日</label><input id="f-date" type="date"></div>
             <div class="field"><label for="f-note">備註</label><textarea id="f-note" maxlength="200" placeholder="例如：送禮請不要放價格單"></textarea></div>
           </div>
@@ -370,7 +378,7 @@
     $$('[data-fee]').forEach(el=>{el.textContent=feeLabel(el.dataset.fee);});
     const k=(f.querySelector('[name=ship]:checked')||{}).value; ss.set('bdm-ship',k);
     const fee=feeFor(k); $('#shipFee').textContent=feeLabel(k); $('#grand').textContent=`$${money(subtotal()+fee)}`;
-    $('#addrField').hidden = (k==='pickup'||k==='keep');
+    $('#addrField').hidden = (k==='pickup'||k==='keep'||k==='cvs'); $('#cvsField').hidden = k!=='cvs';
   }
   document.addEventListener('change',e=>{ if(e.target.name==='ship') updateCheckout();
     if(e.target.name==='flv'){ const p=byId(CUR.arg); $('#pdPrice').textContent=money(priceOf(p,e.target.value)); } });
@@ -384,17 +392,24 @@
     const k=($('[name=ship]:checked')||{}).value, s=D.shipping[k]||{}, fee=feeFor(k);
     const lines=cartItems().map(({p,q,f,price})=>`・${p.name}${f&&flavorsOf(p).length>1?`（${f.code} ${f.name}）`:''} × ${q}${p.unit||''}　$${money(price*q)}`);
     const txt=['【貝多媽媽 訂單】',...lines,`小計 $${money(subtotal())}`,`取貨：${s.name||''}${s.todo?'（運費請門市確認）':fee?`（運費 $${fee}）`:''}`,`合計 $${money(subtotal()+fee)}`,'',`姓名：${name}`,`電話：${tel}`,
-      $('#f-addr')&&!$('#addrField').hidden&&$('#f-addr').value?`地址：${$('#f-addr').value}`:'',$('#f-date').value?`希望日期：${$('#f-date').value}`:'',$('#f-note').value?`備註：${$('#f-note').value}`:''].filter(Boolean).join('\n');
+      shipAddr(k)?`${k==='cvs'?'取貨門市':'地址'}：${shipAddr(k)}`:'',$('#f-date').value?`希望日期：${$('#f-date').value}`:'',$('#f-note').value?`備註：${$('#f-note').value}`:''].filter(Boolean).join('\n');
     const done=()=>toast('已複製訂單，貼到 LINE 傳給門市就完成了');
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,()=>prompt('請複製以下訂單內容',txt)); else prompt('請複製以下訂單內容',txt);
   });
 
+  // 寄送地址：超商取貨時組成「7-ELEVEN 林口文化門市（店號 123456）」
+  function shipAddr(k){ if(k==='cvs'){ const st=$('#f-cvs-store').value.trim(), no=$('#f-cvs-no').value.trim(); return st?`${$('#f-cvs').value} ${st}${no?`（店號 ${no}）`:''}`:''; }
+    return $('#addrField').hidden?'':$('#f-addr').value.trim(); }
+  document.addEventListener('click',e=>{ const b=e.target.closest('[data-sgroup]'); if(!b) return; const g=b.dataset.sgroup;
+    $$('[data-sgroup]').forEach(x=>x.classList.toggle('on',x===b)); $$('[data-sopts]').forEach(x=>x.hidden=x.dataset.sopts!==g);
+    const first=$(`[data-sopts="${g}"] input[name=ship]:not(:disabled)`); if(first){ first.checked=true; updateCheckout(); } });
   /* ───────── 線上送出訂單（後端：order-create）───────── */
   let sending=false;
   async function submitOrder(name,tel){
     if(sending) return; const k=($('[name=ship]:checked')||{}).value; if(!k) return toast('請選擇取貨方式');
-    const addrOn=!$('#addrField').hidden, addr=$('#f-addr').value.trim();
-    if(addrOn&&addr.length<6){ $('#f-addr').focus(); return toast('請填寫完整地址'); }
+    const addr=shipAddr(k), addrOn=!!addr||!$('#addrField').hidden;
+    if(k==='cvs'&&!$('#f-cvs-store').value.trim()){ $('#f-cvs-store').focus(); return toast('請填取貨的超商門市'); }
+    if(k!=='cvs'&&!$('#addrField').hidden&&addr.length<6){ $('#f-addr').focus(); return toast('請填寫完整地址'); }
     if(k==='keep'&&S.loginOn&&!S.auth.get()) return toast('寄餐要先用 LINE 登入，才能查寄放的組數');
     const btn=$('#coSubmit'); sending=true; if(btn){ btn.disabled=true; btn.textContent='送出中…'; }
     try{

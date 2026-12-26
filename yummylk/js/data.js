@@ -33,13 +33,16 @@ window.BDM = {
   // 寄餐活動（40贈8海報）
   keepPromo: { buy: 40, free: 8, freeDelivery: 3, note: '寄餐購買限林口門市' },
 
+  // group：store＝到門市拿，home＝送到家。todo：運費還沒定（結帳顯示「門市確認」）。off：暫停
   shipping: {
-    pickup:  { name: '門市自取', fee: 0, note: '林口門市取貨，現場出示訂單編號' },
-    thu:     { name: '週四預約外送', fee: 100, freeOver: 699, todo: true, note: '林口、龜山、新莊、泰山、五股、八里、南崁' },
-    frozen:  { name: '冷凍宅配', fee: 190, freeOver: 1900, todo: true, note: '低溫物流，全台本島' },
-    ambient: { name: '常溫宅配', fee: 80, freeOver: 999, todo: true, note: '只限常溫商品' },
-    keep:    { name: '寄餐（寄放林口門市）', fee: 0, note: '放門市冷凍庫，分次來拿或預約週四外送' }
+    pickup:  { name: '門市自取', group: 'store', fee: 0, note: '林口門市取貨，現場出示訂單編號' },
+    keep:    { name: '寄餐（寄放林口門市）', group: 'store', fee: 0, note: '放門市冷凍庫，分次來拿；要先用 LINE 登入' },
+    frozen:  { name: '冷凍宅配', group: 'home', fee: 190, freeOver: 1900, todo: true, note: '低溫物流，全台本島' },
+    ambient: { name: '常溫宅配', group: 'home', fee: 80, freeOver: 999, todo: true, note: '只限常溫商品' },
+    cvs:     { name: '超商取貨', group: 'home', fee: 60, todo: true, note: '7-ELEVEN、全家，只限常溫商品' },
+    thu:     { name: '週四預約外送', group: 'home', off: true, fee: 100, freeOver: 699, todo: true, note: '林口、龜山、新莊、泰山、五股、八里、南崁' }
   },
+
 
   categories: [
     { id: 'cny',    name: '新春年貨',   en: 'Lunar New Year', color: 'rose',   desc: '送長輩、送新手爸媽，年前就備好' },

@@ -16,6 +16,7 @@
   --max:1200px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--font);color:var(--ink);background:var(--cream);line-height:1.7;letter-spacing:.02em;-webkit-font-smoothing:antialiased}
 img,svg{display:block;max-width:100%}
@@ -705,3 +706,12 @@ img.photo{width:100%;height:100%;object-fit:contain;display:block}
 .float.f2.brand-bubble{top:2%;right:0;width:29%;background:#fff;box-shadow:0 6px 0 var(--rose-l)}
 .float.f2.brand-bubble .bb-mark{width:46%}
 .float.f2.brand-bubble img:last-child{width:84%}
+
+/* 結帳：到門市拿／送到家 */
+.sgroup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sgroup button{border:2px solid var(--line);background:#fff;border-radius:var(--r-s);padding:14px 12px;text-align:center;display:flex;flex-direction:column;gap:2px;transition:border-color .15s,background .15s}
+.sgroup button b{font-size:17px}
+.sgroup button small{font-size:12.5px;color:var(--ink-3)}
+.sgroup button.on{border-color:var(--rose);background:var(--rose-ll);box-shadow:0 3px 0 var(--rose-l)}
+.sgroup button.on b{color:var(--rose-d)}
+#cvsField select{width:100%}

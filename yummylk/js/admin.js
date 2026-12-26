@@ -12,7 +12,7 @@
   const ST = {new:'待確認',confirmed:'已確認',ready:'可取貨',shipped:'已出貨',done:'完成',cancelled:'已取消'};
   const PAY = {store:'到店付款',transfer:'轉帳',card:'信用卡',atm:'ATM'};
   const SHIP = k => (D.shipping[k]||{}).name || k;
-  const DELIVERY = ['thu','frozen','ambient'];   // 這些是送出去的，「可取貨」之後是「已出貨」
+  const DELIVERY = ['thu','frozen','ambient','cvs'];   // 這些是送出去的，「可取貨」之後是「已出貨」
   const tel = p => p ? `${p.slice(0,4)}-${p.slice(4,7)}-${p.slice(7)}` : '';
   const when = iso => { const d=new Date(iso); const p=n=>String(n).padStart(2,'0'); const t=new Date(); const same=d.toDateString()===t.toDateString();
     return same ? `今天 ${p(d.getHours())}:${p(d.getMinutes())}` : `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -153,7 +153,7 @@
         <div class="big">${esc(o.receiver_name)}</div>
         <div class="row no-print" style="margin:8px 0"><a class="b b-soft b-sm" href="tel:${esc(o.receiver_phone)}">📞 ${esc(tel(o.receiver_phone))}</a><button class="b b-soft b-sm" data-copy="${esc(o.receiver_phone)}">複製手機</button></div>
         <div class="kv"><span>取貨方式</span><b>${esc(o.shipping_methods?.name||SHIP(o.ship_method))}</b></div>
-        ${o.address?`<div class="kv"><span>地址</span><span>${esc(o.address)}</span></div>`:''}
+        ${o.address?`<div class="kv"><span>${o.ship_method==='cvs'?'取貨門市':'地址'}</span><span>${esc(o.address)}</span></div>`:''}
         ${o.wish_date?`<div class="kv"><span>希望日期</span><b>${esc(o.wish_date)}</b></div>`:''}
         <div class="kv"><span>付款方式</span><span>${PAY[o.pay_method]||esc(o.pay_method)}</span></div>
         <div class="kv"><span>下單時間</span><span>${new Date(o.created_at).toLocaleString('zh-TW',{hour12:false})}</span></div>
@@ -167,6 +167,9 @@
         <div class="kv total"><span>合計</span><b class="num">$${money(o.total)}</b></div>
         ${o.ship_fee_pending&&o.pay_status!=='paid'?`<div class="row no-print" style="margin-top:10px;align-items:center"><input class="in" id="feeIn" type="number" inputmode="numeric" min="0" max="5000" placeholder="跟客人確認後填運費" style="flex:1 1 160px"><button class="b b-soft b-sm" data-fee>補上運費</button></div>`:''}
       </div>
+      ${DELIVERY.includes(o.ship_method)?`<div class="sec no-print"><h3>物流單號</h3>
+        <div class="row" style="align-items:center"><input class="in" id="trackIn" maxlength="40" placeholder="寄出後填，客人會在 LINE 收到" value="${esc(o.tracking_no||'')}" style="flex:1 1 180px" autocapitalize="characters"><button class="b b-soft b-sm" data-track>儲存單號</button></div>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">先填單號再按「已出貨」，通知裡就會附上單號。</p></div>`:''}
       <div class="sec no-print"><h3>收款</h3>
         <div class="row" style="align-items:center"><span class="tag ${o.pay_status==='paid'?'paid':'unpaid'}" style="font-size:15px;padding:6px 14px">${o.pay_status==='paid'?'已收款':'未收款'}</span>
         ${o.pay_status==='paid'?`<button class="b b-soft b-sm" data-paid="0">改回未收款</button>`:`<button class="b b-ok" data-paid="1">已收到錢</button>`}</div>
@@ -187,6 +190,7 @@
     if(e.action==='status') return `改成「${ST[e.to_value]||e.to_value}」${e.note?'：'+esc(e.note):''}`;
     if(e.action==='pay') return e.to_value==='paid'?`標記已收款${e.note?'（'+esc(e.note)+'）':''}`:'改回未收款';
     if(e.action==='note') return '更新門市備註';
+    if(e.action==='tracking') return e.to_value?`物流單號 ${esc(e.to_value)}`:'清除物流單號';
     if(e.action==='fee') return `運費改成 $${esc(e.to_value)}`;
     return esc(e.action);
   }
@@ -194,7 +198,7 @@
     return [`【貝多媽媽 訂單 ${o.order_no}】`, ...o.order_items.map(i=>`・${i.name_snapshot} × ${i.qty}　$${money(i.price_snapshot*i.qty)}`),
       `運費：${o.ship_fee_pending?'待確認':'$'+money(o.ship_fee)}`, `合計：$${money(o.total)}`, '',
       `取貨：${o.shipping_methods?.name||SHIP(o.ship_method)}`, `姓名：${o.receiver_name}`, `電話：${tel(o.receiver_phone)}`,
-      o.address?`地址：${o.address}`:'', o.wish_date?`希望日期：${o.wish_date}`:'', o.note?`備註：${o.note}`:''].filter(Boolean).join('\n');
+      o.address?`${o.ship_method==='cvs'?'取貨門市':'地址'}：${o.address}`:'', o.tracking_no?`物流單號：${o.tracking_no}`:'', o.wish_date?`希望日期：${o.wish_date}`:'', o.note?`備註：${o.note}`:''].filter(Boolean).join('\n');
   }
   async function act(body, msg){
     try{ await post(body); toast(msg); const no=cur.order_no; cur=await api('?op=order&no='+no); renderOrder(); poll(); loadOrders(); }
@@ -273,6 +277,7 @@
     if(cur){
       if(t.dataset.to){ const to=t.dataset.to; return act({op:'status',no:cur.order_no,to}, `已改成「${ST[to]}」`); }
       if(t.dataset.paid) return act({op:'paid',no:cur.order_no,paid:t.dataset.paid==='1'}, t.dataset.paid==='1'?'已標記收款':'已改回未收款');
+      if(t.hasAttribute('data-track')) return act({op:'tracking',no:cur.order_no,tracking:$('#trackIn').value.trim()}, '物流單號已儲存');
       if(t.hasAttribute('data-note')) return act({op:'note',no:cur.order_no,note:$('#noteIn').value.trim()}, '備註已儲存');
       if(t.hasAttribute('data-fee')){ const v=$('#feeIn').value.trim(); if(!/^\d+$/.test(v)) return toast('請填運費金額'); return act({op:'fee',no:cur.order_no,fee:Number(v)}, `運費 $${v} 已補上`); }
       if(t.hasAttribute('data-cancel')){ const r=$('#cancelIn').value.trim(); if(!r){ $('#cancelIn').focus(); return toast('請寫取消原因'); } if(!confirm('確定取消這筆訂單？')) return; return act({op:'status',no:cur.order_no,to:'cancelled',note:r}, '訂單已取消'); }
