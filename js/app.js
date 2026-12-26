@@ -259,8 +259,11 @@
       ${!c||['meal','adv','snack'].includes(c.id)?`<div class="filters" role="group" aria-label="依月齡">
         ${[['all','全部月齡'],['a','4–6 個月'],['b','7–12 個月'],['c','13 個月以上']].map(([k,l])=>`<button class="chip ${age===k?'on':''}" data-age="${k}">${l}</button>`).join('')}
       </div>`:''}
-      ${!c||['meal','adv','snack'].includes(c.id)?`<a class="lst-banner" href="list/"><b>想一次看完所有口味？</b><span>完整菜單：照門市訂購單排好，每個口味直接加購物車 ›</span></a>`:(c.id==='water'?`<a class="lst-banner" href="brands/everpoll/"><b>EVERPOLL 愛科濾淨・林口門市代理</b><span>售價同原廠，需安裝的機型由門市聯絡安裝時間 ›</span></a>`:'')}
-      <div class="grid">${list.map(cardHTML).join('')||'<p class="empty">這個月齡目前沒有商品</p>'}</div>
+      ${c&&c.id==='water'?`<a class="lst-banner" href="brands/everpoll/"><b>EVERPOLL 愛科濾淨・林口門市代理</b><span>售價同原廠，需安裝的機型由門市聯絡安裝時間 ›</span></a>`:''}
+      ${(()=>{ const ls=list.filter(p=>LISTCATS.includes(p.cat)), cs=list.filter(p=>!LISTCATS.includes(p.cat));
+        if(!ls.length&&!cs.length) return '<p class="empty">這個月齡目前沒有商品</p>';
+        return `${ls.length?`<p class="hint lst-note">每個口味一行，按「加入」就放進購物車。依門市 ${esc(D.menuVersion||'')} 版訂購單，季節與冬季限定口味以門市現貨為準。</p>${ls.length>2?`<nav class="filters lst-jump" aria-label="跳到系列">${ls.map(p=>`<a class="chip" href="${CUR.rel}#s-${p.id}">${esc(p.id.length<=3?p.id+' ':'')}${esc(p.name)}</a>`).join('')}</nav>`:''}${ls.map(seriesHTML).join('')}`:''}
+          ${cs.length?`${ls.length?'<h2 class="lst-more">其他商品</h2>':''}<div class="grid">${cs.map(cardHTML).join('')}</div>`:''}`; })()}
     </div></div>`;
   };
   document.addEventListener('click',e=>{const b=e.target.closest('[data-age]'); if(b){ss.set('bdm-age',b.dataset.age); route();}});
@@ -424,17 +427,8 @@
   const MARK = {季:'季節限定',冬:'冬季限定',new:'NEW'};
   function listQty(key){ const q=cart[key]||0; return q?`<button class="lq-b" data-q="${esc(key)}" data-d="-1" aria-label="減少">−</button><b class="num">${q}</b><button class="lq-b" data-q="${esc(key)}" data-d="1" aria-label="增加">+</button>`:`<button class="lq-add" data-addf="${esc(key)}">加入</button>`; }
   function updateListQty(){ $$('[data-lrow]').forEach(el=>{ el.innerHTML=listQty(el.dataset.lrow); }); }
-  V.list = () => {
-    setMeta('芽米寶貝完整菜單・價目表｜林口門市・貝多媽媽', '芽米寶貝林口門市完整菜單：寶寶泥、蔬果高湯粥、雞骨與魚骨高湯粥、炊飯、燴料、烏龍麵、八寶粥、水餃、貝果、肉鬆、米餅、凍乾、饅頭，每個口味與價格一次看完，可直接線上訂購。');
-    const groups=[...D.categories.filter(c=>c.id!=='cny'&&c.id!=='water').map(c=>({c,ps:D.products.filter(p=>p.cat===c.id)}))];
-    const total=D.products.filter(p=>p.brand==='芽米寶貝').reduce((n,p)=>n+Math.max(1,flavorsOf(p).length),0);
-    return `<div class="page"><div class="wrap">
-      <div class="crumb"><a href="./">首頁</a> / 完整菜單</div>
-      <h1>芽米寶貝完整菜單</h1>
-      <p style="color:var(--ink-2);margin:0 0 10px">跟林口門市的紙本訂購單一樣，共 ${total} 個品項，每個口味都列出來。按「加入」就會放進購物車，可以來店取、週四外送或寄餐。</p>
-      <p class="hint" style="margin:0 0 22px">依門市 ${esc(D.menuVersion||'115.09.01')} 版訂購單；季節、冬季限定口味以門市現貨為準。</p>
-      <nav class="filters lst-jump" aria-label="跳到系列">${D.products.filter(p=>p.brand==='芽米寶貝').map(p=>`<a class="chip" href="list/#s-${p.id}">${esc(p.id)} ${esc(p.name)}</a>`).join('')}</nav>
-      ${groups.map(({c,ps})=>`<section class="lst-cat"><h2>${esc(c.name)}</h2>${ps.map(p=>{
+  const LISTCATS=['meal','adv'];  // 冷凍副食品：用訂購單格式（每個口味一行）
+  const seriesHTML = p => {
         const fs=flavorsOf(p), rows=fs.length?fs:[{code:'',name:p.name}];
         return `<div class="lst" id="s-${p.id}">
           <div class="lst-h"><span class="lst-code">${esc(p.id.length<=3?p.id:'')}</span><h3><a href="products/${p.id}/">${esc(p.name)}</a></h3>
@@ -443,10 +437,10 @@
           <ul>${rows.map(f=>{ const key=f.code?`${p.id}|${f.code}`:p.id, pr=f.price||p.price;
             return `<li><span class="lst-c num">${esc(f.code)}</span><span class="lst-n">${esc(f.name)}${f.mark?`<em class="mk mk-${esc(f.mark)}">${esc(MARK[f.mark]||f.mark)}</em>`:''}</span>
               <span class="lst-p num">${p.todo?'':(f.price&&f.price!==p.price?`<b>$${money(pr)}</b>`:`$${money(pr)}`)}</span>
-              <span class="lst-q">${p.todo?`<a class="lq-add" href="tel:${D.store.phone.replace(/-/g,'')}">洽門市</a>`:`<span data-lrow="${esc(key)}">${listQty(key)}</span>`}</span></li>`; }).join('')}</ul></div>`; }).join('')}</section>`).join('')}
-      <div class="lst-foot"><a class="btn btn-rose" href="checkout/">前往結帳</a><a class="btn btn-ghost" href="menu/">幫寶寶排一週菜單</a></div>
-    </div></div>`;
+              <span class="lst-q">${p.todo?`<a class="lq-add" href="tel:${D.store.phone.replace(/-/g,'')}">洽門市</a>`:`<span data-lrow="${esc(key)}">${listQty(key)}</span>`}</span></li>`; }).join('')}</ul></div>`;
   };
+  // 舊的 /list/ 完整菜單已併入分類頁
+  V.list = () => { location.replace((document.querySelector('base')||{}).href ? 'shop/meal/' : '/shop/meal/'); return ''; };
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-addf]'); if(!b) return; const [id,code]=b.dataset.addf.split('|'); add(id,1,code); });
   V.menu = (arg) => MENU ? MENU.view(arg) : V.notfound();
 
