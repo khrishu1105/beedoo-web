@@ -616,6 +616,8 @@
   // 點 logo 重播動畫
   $('.brand').addEventListener('mouseenter',()=>{const s=$('.brand svg'); s.classList.remove('play'); void s.getBoundingClientRect(); s.classList.add('play');});
 
+  // 舊版後台的 bug 會把網址改成「官網首頁#訂單分頁」，打開時直接送回後台
+  if(/^#(orders|products|stats|members|staff)$/.test(location.hash) && !parsePath().r){ location.replace(new URL('admin/'+location.hash,document.baseURI).href); return; }
   // 舊網址相容：beedoo.com.tw/?project=xxx 是不動產站的建案連結，轉到 /realty/
   if(new URLSearchParams(location.search).get('project')) { location.replace('/realty/'+location.search); return; }
   /* ───────── 讀後台的最新價格、售完、上下架（老闆在門市後台改的）───────── */
