@@ -31,6 +31,8 @@
     renderDrawer();
   }
   function add(id,q=1,code){ const p=byId(id); const fs=flavorsOf(p); if(!code&&fs.length===1) code=fs[0].code; const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; saveCart(true); toast(`已加入購物車：${p.name}${code&&fs.length>1?'・'+flavorOf(p,code).name:''}`); }
+  // 一次加多項（一週菜單用）：items = [[商品id, 數量, 口味代碼], ...]
+  function addMany(items){ let n=0; items.forEach(([id,q,code])=>{ const p=byId(id); if(!p||q<=0) return; const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; n+=q; }); if(!n) return; saveCart(true); toast(`已把這週份量加入購物車，共 ${n} 組`); }
   function setQty(id,q){ if(q<=0) delete cart[id]; else cart[id]=q; saveCart(); }
 
   function renderDrawer(){
@@ -44,8 +46,8 @@
       <div class="ci">
         <div class="thumb" style="background:${ARTBG(p.cat)}">${ART(p.art)}</div>
         <div><h4>${esc(p.name)}${f&&flavorsOf(p).length>1?`<br><span style="font-weight:500;color:var(--ink-2)">${esc(f.code)} ${esc(f.name)}</span>`:''}</h4><small>${esc(p.spec)}・${p.temp==='frozen'?'冷凍':'常溫'}</small>
-          <div class="mini"><button data-q="${key}" data-d="-1" aria-label="減少">−</button><span class="num">${q}</span><button data-q="${key}" data-d="1" aria-label="增加">+</button><small>${esc(p.unit||'')}</small></div></div>
-        <div><div class="p">$${money(price*q)}</div><button class="rm" data-rm="${key}">移除</button></div>
+          <div class="mini"><button data-q="${esc(key)}" data-d="-1" aria-label="減少">−</button><span class="num">${q}</span><button data-q="${esc(key)}" data-d="1" aria-label="增加">+</button><small>${esc(p.unit||'')}</small></div></div>
+        <div><div class="p">$${money(price*q)}</div><button class="rm" data-rm="${esc(key)}">移除</button></div>
       </div>`).join('');
     // 免運進度：冷凍以冷凍門檻、否則以常溫門檻
     const rule = hasFrozen()? D.shipping.frozen : D.shipping.ambient;
@@ -146,8 +148,9 @@
         <div class="group-card rv">
           <div class="en" style="font-family:var(--round);letter-spacing:.14em;font-size:14px;opacity:.85">BY AGE</div>
           <h2>寶寶幾個月？<br>照月齡挑</h2>
-          <p>第一次買副食品不知道從哪開始？照寶寶月齡往下找，每一階段適合的系列都整理好了。不確定的話，也可以打電話或 LINE 問門市。</p>
-          <a class="btn btn-ghost" style="background:#fff;border-color:#fff;box-shadow:0 4px 0 var(--rose-d)" href="tel:${D.store.phone.replace(/-/g,'')}">打給門市 ${esc(D.store.phone)}</a>
+          <p>第一次買副食品不知道從哪開始？照寶寶月齡往下找，每一階段適合的系列都整理好了。也可以讓網站照月齡，用芽米的口味幫你排好一週 7 天的菜單。</p>
+          <div class="hero-cta"><a class="btn btn-ghost" style="background:#fff;border-color:#fff;box-shadow:0 4px 0 var(--rose-d)" href="menu/">幫寶寶排一週菜單</a>
+          <a class="btn btn-ghost" style="background:transparent;border-color:#fff;color:#fff;box-shadow:none" href="tel:${D.store.phone.replace(/-/g,'')}">打給門市 ${esc(D.store.phone)}</a></div>
           <div class="cloud">${CLOUD}</div>
         </div>
         <ol class="ages">
@@ -193,22 +196,22 @@
       ${V.faq()}
     </div></section>`;
 
-  V.storeSec = () => `
+  V.storeSec = (isPage) => `
     <section class="sec" id="store">
       <div class="wrap store">
         <div class="store-info rv">
           <div class="en" style="font-family:var(--round);color:var(--rose);letter-spacing:.14em;font-size:14px">VISIT US</div>
-          <h3>芽米寶貝 林口門市</h3>
+          ${isPage?'<h1 style="font-size:30px;margin:0 0 18px">芽米寶貝 林口門市</h1>':'<h3>芽米寶貝 林口門市</h3>'}
           <div class="svc"><span>哺乳室</span><span>寄餐服務</span><span>週四外送</span><span>芽米寶貝林口門市</span></div>
           <dl>
             <dt>地址</dt><dd>${esc(D.store.address)}</dd>
             <dt>電話</dt><dd><a href="tel:${D.store.phone.replace(/-/g,'')}">${esc(D.store.phone)}</a></dd>
-            <dt>時間</dt><dd>${esc(D.store.hours)}<span class="todo-dot" title="待確認"></span></dd>
-            <dt>LINE</dt><dd>${esc(D.store.line)}<span class="todo-dot" title="待確認"></span></dd>
+            ${D.store.hours?`<dt>時間</dt><dd>${esc(D.store.hours)}</dd>`:'<dt>時間</dt><dd>請來電確認</dd>'}
+            ${D.store.line?`<dt>LINE</dt><dd>${esc(D.store.line)}</dd>`:''}
           </dl>
           <a class="btn btn-rose btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(D.store.mapQuery)}">Google 地圖導航</a>
         </div>
-        <div class="map rv"><iframe title="貝多媽媽林口門市地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(D.store.address)}&z=16&output=embed"></iframe></div>
+        <div class="map rv"><button class="map-load" data-map="https://maps.google.com/maps?q=${encodeURIComponent(D.store.address)}&z=16&output=embed"><span>📍</span><b>${esc(D.store.address)}</b><small>點一下載入地圖</small></button></div>
       </div>
     </section>`;
 
@@ -326,12 +329,14 @@
       </form>
     </div></div>`;
   };
-  function feeFor(k){ const s=D.shipping[k], sub=subtotal(); if(!s) return 0; return s.freeOver&&sub>=s.freeOver?0:s.fee; }
+  // 運費未定（todo）的取貨方式：不算進合計，顯示「門市確認」
+  function feeFor(k){ const s=D.shipping[k], sub=subtotal(); if(!s||s.todo) return 0; return s.freeOver&&sub>=s.freeOver?0:s.fee; }
+  const feeLabel=k=>{ const s=D.shipping[k]; if(s&&s.todo) return '門市確認'; const v=feeFor(k); return v?`$${v}`:'免運'; };
   function updateCheckout(){
     const f=$('#coForm'); if(!f) return;
-    $$('[data-fee]').forEach(el=>{const v=feeFor(el.dataset.fee); el.textContent=v?`$${v}`:'免運';});
+    $$('[data-fee]').forEach(el=>{el.textContent=feeLabel(el.dataset.fee);});
     const k=(f.querySelector('[name=ship]:checked')||{}).value; ss.set('bdm-ship',k);
-    const fee=feeFor(k); $('#shipFee').textContent=fee?`$${fee}`:'免運'; $('#grand').textContent=`$${money(subtotal()+fee)}`;
+    const fee=feeFor(k); $('#shipFee').textContent=feeLabel(k); $('#grand').textContent=`$${money(subtotal()+fee)}`;
     $('#addrField').hidden = (k==='pickup'||k==='keep');
   }
   document.addEventListener('change',e=>{ if(e.target.name==='ship') updateCheckout();
@@ -344,7 +349,7 @@
     if(D.live.pay) return toast('導向付款頁…');
     const k=($('[name=ship]:checked')||{}).value, s=D.shipping[k]||{}, fee=feeFor(k);
     const lines=cartItems().map(({p,q,f,price})=>`・${p.name}${f&&flavorsOf(p).length>1?`（${f.code} ${f.name}）`:''} × ${q}${p.unit||''}　$${money(price*q)}`);
-    const txt=['【貝多媽媽 訂單】',...lines,`小計 $${money(subtotal())}`,`取貨：${s.name||''}${fee?`（運費 $${fee}）`:''}`,`合計 $${money(subtotal()+fee)}`,'',`姓名：${name}`,`電話：${tel}`,
+    const txt=['【貝多媽媽 訂單】',...lines,`小計 $${money(subtotal())}`,`取貨：${s.name||''}${s.todo?'（運費請門市確認）':fee?`（運費 $${fee}）`:''}`,`合計 $${money(subtotal()+fee)}`,'',`姓名：${name}`,`電話：${tel}`,
       $('#f-addr')&&!$('#addrField').hidden&&$('#f-addr').value?`地址：${$('#f-addr').value}`:'',$('#f-date').value?`希望日期：${$('#f-date').value}`:'',$('#f-note').value?`備註：${$('#f-note').value}`:''].filter(Boolean).join('\n');
     const done=()=>toast('已複製訂單，貼到 LINE 傳給門市就完成了');
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,()=>prompt('請複製以下訂單內容',txt)); else prompt('請複製以下訂單內容',txt);
@@ -391,7 +396,19 @@
   });
   document.addEventListener('input',e=>{ const i=e.target.closest('[data-otp]'); if(i){ i.value=i.value.replace(/\D/g,'').slice(0,1); if(i.value&&i.nextElementSibling) i.nextElementSibling.focus(); }});
 
-  V.store = () => { setMeta('芽米寶貝林口門市 地址電話｜貝多媽媽', '芽米寶貝林口門市位於新北市林口區文化三路一段468號，提供芽米寶貝副食品現貨、寄餐服務、林口外送與哺乳室。'); return `<div class="page" style="padding:0">${V.storeSec()}</div>`; };
+  // 一週菜單（工具本體在 js/menu.js）
+  const MENU = window.MENU_TOOL ? window.MENU_TOOL({D,esc,money,byId,flavorsOf,priceOf,addMany,setMeta,toast,ss}) : null;
+  V.menu = (arg) => MENU ? MENU.view(arg) : V.notfound();
+
+  V.store = () => { setMeta('芽米寶貝林口門市 地址電話｜貝多媽媽', '芽米寶貝林口門市位於新北市林口區文化三路一段468號，提供芽米寶貝副食品現貨、寄餐服務、林口外送與哺乳室。'); return `<div class="page" style="padding:0">${V.storeSec(true)}
+      <section class="sec paper"><div class="wrap" style="max-width:820px">
+        <h2 style="font-size:24px">門市服務</h2>
+        <p>芽米寶貝林口門市由貝多媽媽經營，店裡有芽米寶貝全系列冷凍副食品現貨：寶寶泥、蔬果與雞骨魚骨高湯粥、炊飯、燴料、烏龍麵，以及米餅、凍乾、肉鬆等常溫點心。</p>
+        <p><b>寄餐服務</b>：一次買多比較划算但冰箱放不下，可以寄放在門市冷凍庫分次領取。目前寄餐 40 組送 8 組，再送 3 次週四外送。</p>
+        <p><b>週四預約外送</b>：${esc(D.deliveryAreas)}。</p>
+        <p><b>哺乳室</b>：帶寶寶來店裡可以使用。</p>
+        <p>不確定寶寶該吃哪個系列，可以先用<a href="menu/" style="color:var(--rose-d);font-weight:700">一週菜單工具</a>排排看，或直接打電話問門市。</p>
+      </div></section></div>`; };
   V.notfound = () => { setMeta('找不到這一頁｜貝多媽媽'); return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><h1>找不到這一頁</h1><a class="btn btn-rose" href="./">回首頁</a></div></div>`; };
 
   /* ───────── SEO（原型；正式版由伺服器端輸出）───────── */
@@ -406,7 +423,7 @@
   function setProductLD(p){
     let s=$('#ld-product'); if(!s){s=document.createElement('script');s.type='application/ld+json';s.id='ld-product';document.head.appendChild(s);}
     s.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name:p.name,description:p.desc||'',brand:{"@type":"Brand",name:p.brand||'貝多媽媽'},
-      offers:{"@type":"Offer",priceCurrency:"TWD",price:minMax(p)[0],availability:"https://schema.org/InStock",url:`${SITE}products/${p.id}/`,image:`${SITE}og.jpg`}});
+      ...(p.todo?{}:{offers:{"@type":"Offer",priceCurrency:"TWD",price:minMax(p)[0],availability:"https://schema.org/InStock",url:`${SITE}products/${p.id}/`}}),image:`${SITE}og.jpg`});
   }
 
   /* ───────── 路由（真實網址，配合 <base href>；每頁預先產生靜態 HTML）───────── */
@@ -420,7 +437,7 @@
   }
   function route(){
     const {r,arg,rel}=CUR=parsePath();
-    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : V.notfound();
+    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='menu'? (V.menu(arg)||V.notfound()) : V.notfound();
     if(!r) setMeta();
     setCanonical(rel, r==='checkout'||r==='member'||view===null);
     if(r!=='products'){ const s=$('#ld-product'); if(s) s.remove(); }
@@ -436,6 +453,8 @@
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target);} }),{rootMargin:'0px 0px -8% 0px'}) : null;
   function reveal(){ $$('.rv:not(.in)').forEach((el,i)=>{ el.style.transitionDelay=`${Math.min(i%6,5)*60}ms`; io?io.observe(el):el.classList.add('in'); }); }
 
+  document.addEventListener('click',e=>{ const b=e.target.closest('[data-map]'); if(!b) return;
+    const f=document.createElement('iframe'); f.title='芽米寶貝林口門市地圖'; f.loading='lazy'; f.referrerPolicy='no-referrer-when-downgrade'; f.src=b.dataset.map; b.replaceWith(f); });
   window.addEventListener('scroll',()=>$('.hdr').classList.toggle('scrolled',scrollY>8),{passive:true});
   // 點 logo 重播動畫
   $('.brand').addEventListener('mouseenter',()=>{const s=$('.brand svg'); s.classList.remove('play'); void s.getBoundingClientRect(); s.classList.add('play');});

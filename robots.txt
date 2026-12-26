@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /checkout/
-Disallow: /member/
+Disallow: /realty/tools/
 
 Sitemap: https://beedoo.com.tw/sitemap.xml
