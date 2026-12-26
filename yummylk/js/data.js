@@ -206,3 +206,18 @@ window.BDM = {
 
   tips: '肉筋、魚刺、蔬菜粗纖維屬於食材天然構造，生產前都經人工挑除，但無法百分之百去除，吃之前請留意。初期嘗試泥類或粥類，建議加高湯或開水調整濃稠度。13 個月以上系列口感會有明顯顆粒，請放慢速度、小口餵食。'
 };
+
+// 芽米商品照片：芽米官網各口味的主圖（爸爸確認副食品可以使用），檔案在 assets/products/yummy/<代碼>.webp
+// 有照片的口味代碼列在這裡；每個系列的封面用第一個有照片的口味
+window.BDM.yummyImgs = 'A03 A04 A05 A10 A11 B01 B02 B03 B06 B09 B10 C01 C02 C04 C05 C06 C07 C08 C09 C10 C13 C15 C20 C21 C22 C23 CC01 CC02 CC03 CC04 D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 E01 E03 E04 E05 E07 E08 F01 F02 F03 F04 G01 I01 I02 I03 K01 K02 M1 M2 M3 Q01 Q02 R01 R08 R09 R12 R13 S01 Z01 Z05';
+(function(D){
+  const has = new Set(D.yummyImgs.split(' '));
+  D.flavorImg = {};
+  D.products.forEach(p => {
+    const codes = (p.flavors||[]).map(f => f[0]).filter(c => has.has(c));
+    if (has.has(p.id)) codes.unshift(p.id);
+    codes.forEach(c => { D.flavorImg[c] = 'assets/products/yummy/' + c + '.webp'; });
+    if (codes.length && !p.img) { p.img = D.flavorImg[codes[0]]; p.imgFull = true; }
+  });
+})(window.BDM);
+

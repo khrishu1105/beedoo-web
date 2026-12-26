@@ -47,7 +47,7 @@
     ft.hidden=false;
     el.innerHTML=items.map(({key,p,q,f,price})=>`
       <div class="ci">
-        <div class="thumb" style="background:${ARTBG(p.cat)}">${ART(p.art)}</div>
+        <div class="thumb" style="background:${ARTBG(p.cat)}">${(f&&FIMG(f.code))||p.img?`<img class="photo${p.imgFull||(f&&FIMG(f.code))?' full':''}" src="${esc((f&&FIMG(f.code))||p.img)}" alt="" loading="lazy">`:ART(p.art)}</div>
         <div><h4>${esc(p.name)}${f&&flavorsOf(p).length>1?`<br><span style="font-weight:500;color:var(--ink-2)">${esc(f.code)} ${esc(f.name)}</span>`:''}</h4><small>${esc(p.spec)}・${p.temp==='frozen'?'冷凍':'常溫'}</small>
           <div class="mini"><button data-q="${esc(key)}" data-d="-1" aria-label="減少">−</button><span class="num">${q}</span><button data-q="${esc(key)}" data-d="1" aria-label="增加">+</button><small>${esc(p.unit||'')}</small></div></div>
         <div><div class="p">$${money(price*q)}</div><button class="rm" data-rm="${esc(key)}">移除</button></div>
@@ -91,7 +91,8 @@
   setInterval(tick,1000);
 
   /* ───────── 元件 ───────── */
-  const PIC = (p,big) => p.img ? `<img class="photo" src="${esc(p.img)}" alt="${esc((p.brand&&p.brand!=='芽米寶貝'?p.brand+' ':'')+p.name)}" width="720" height="720"${big?'':' loading="lazy"'}>` : ART(p.art);
+  const FIMG = code => (D.flavorImg||{})[code];
+  const PIC = (p,big) => p.img ? `<img class="photo${p.imgFull?' full':''}" src="${esc(p.img)}" alt="${esc((p.brand&&p.brand!=='芽米寶貝'?p.brand+' ':'')+p.name)}" width="720" height="720"${big?'':' loading="lazy"'}>` : ART(p.art);
   const VAR = p => p.cat==='water'?'顏色':'口味';
   const brandOf = p => (D.brands||[]).find(b=>b.match===(p.brand||'貝多媽媽'));
   const cardHTML = p => { const fs=flavorsOf(p), [lo,hi]=minMax(p); return `
@@ -281,7 +282,7 @@
     return `<div class="page"><div class="wrap">
       <div class="crumb"><a href="./">首頁</a> / <a href="shop/${c.id}/">${esc(c.name)}</a> / ${esc(p.name)}</div>
       <div class="pd">
-        <div class="pd-pic${p.img?' has-photo':''}" style="background:${p.img?'#fff':ARTBG(p.cat)}">${PIC(p,true)}</div>
+        <div class="pd-pic${p.img?' has-photo':''}" id="pdPic" style="background:${p.img?'#fff':ARTBG(p.cat)}">${PIC(p,true)}</div>
         <div>
           <div class="meta" style="color:var(--ink-3)">${esc(p.brand||'貝多媽媽')}</div>
           <h1>${esc(p.name)}</h1>
@@ -381,7 +382,7 @@
     $('#addrField').hidden = (k==='pickup'||k==='keep'||k==='cvs'); $('#cvsField').hidden = k!=='cvs';
   }
   document.addEventListener('change',e=>{ if(e.target.name==='ship') updateCheckout();
-    if(e.target.name==='flv'){ const p=byId(CUR.arg); $('#pdPrice').textContent=money(priceOf(p,e.target.value)); } });
+    if(e.target.name==='flv'){ const p=byId(CUR.arg); $('#pdPrice').textContent=money(priceOf(p,e.target.value)); const im=$('#pdPic img.photo'), u=FIMG(e.target.value); if(im&&u) im.src=u; } });
   document.addEventListener('submit',e=>{
     if(e.target.id!=='coForm') return; e.preventDefault();
     const tel=$('#f-tel').value.trim(), name=$('#f-name').value.trim();
@@ -512,7 +513,8 @@
             ${p.age?`<span class="lst-tag age">${esc(p.age.replace(' 個月以上','m+'))}</span>`:''}${p.season?`<span class="lst-tag">${esc(p.season)}</span>`:''}${p.veg?'<span class="lst-tag veg">素</span>':''}
             <span class="lst-price">${p.todo?'價格請洽門市':`${esc(p.spec)}　<b class="num">$${money(p.price)}</b>`}</span></div>
           <ul>${rows.map(f=>{ const key=f.code?`${p.id}|${f.code}`:p.id, pr=f.price||p.price;
-            return `<li><span class="lst-c num">${esc(f.code)}</span><span class="lst-n">${esc(f.name)}${f.mark?`<em class="mk mk-${esc(f.mark)}">${esc(MARK[f.mark]||f.mark)}</em>`:''}</span>
+            const im=FIMG(f.code);
+            return `<li><span class="lst-c num">${im?`<a href="products/${p.id}/"><img class="lst-img" src="${esc(im)}" alt="" width="44" height="44" loading="lazy"></a>`:''}${esc(f.code)}</span><span class="lst-n">${esc(f.name)}${f.mark?`<em class="mk mk-${esc(f.mark)}">${esc(MARK[f.mark]||f.mark)}</em>`:''}</span>
               <span class="lst-p num">${p.todo?'':(f.price&&f.price!==p.price?`<b>$${money(pr)}</b>`:`$${money(pr)}`)}</span>
               <span class="lst-q">${p.todo?`<a class="lq-add" href="tel:${D.store.phone.replace(/-/g,'')}">洽門市</a>`:`<span data-lrow="${esc(key)}">${listQty(key)}</span>`}</span></li>`; }).join('')}</ul></div>`;
   };
