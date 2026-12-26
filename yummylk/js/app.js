@@ -519,7 +519,7 @@
 
   /* ───────── SEO（原型；正式版由伺服器端輸出）───────── */
   const baseTitle=document.title, baseDesc=$('meta[name=description]').content;
-  const SITE='https://beedoo.com.tw/beedoomama/';
+  const SITE='https://beedoo.com.tw/yummylk/';
   function setMeta(t,d){ document.title=t||baseTitle; $('meta[name=description]').content=d||baseDesc;
     const og=(p,v)=>{const m=$(`meta[property="${p}"]`); if(m) m.content=v;}; og('og:title',document.title); og('og:description',d||baseDesc); }
   function setCanonical(rel,noindex){
