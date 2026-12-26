@@ -25,7 +25,7 @@ window.BDM = {
 
   // 後端（Supabase）。url 與 lineChannelId 有填，官網就會開放 LINE 登入、線上送出訂單、門市後台
   // anon 是 Supabase 的 publishable key（公開的，只能讀商品價格與售完狀態）
-  api: { url: '', anon: '', lineChannelId: '' },
+  api: { url: 'https://izmgvhqxwgocnmuurbdn.supabase.co', anon: 'sb_publishable_U91ybjhgj9NsApLDhD42UA_aP43-eBp', lineChannelId: '2013445945' },
 
   cnyCutoff: '2027-01-28T23:59:00+08:00', // 年前冷凍宅配最後收單（暫定）
   deliveryAreas: '林口、龜山、新莊、泰山、五股、八里、蘆竹（南崁）',
