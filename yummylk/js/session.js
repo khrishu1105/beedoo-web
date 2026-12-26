@@ -35,6 +35,7 @@
   function lineLogin(ret){
     const nonce=rand(), r=(ret||'member').replace(/[^a-z]/g,''), st=rand()+'.'+nonce+'.'+r;
     ls.set('bdm-line', {st, nonce, ret: r, at: Date.now()});
+    ss.set('bdm-line', {st, nonce, ret: r});   // 舊版頁面（快取）讀的是這裡
     const redirect = new URL('member/', document.baseURI).href;   // 要跟 LINE 後台的 Callback URL 一字不差
     location.href = 'https://access.line.me/oauth2/v2.1/authorize?' + new URLSearchParams({
       response_type:'code', client_id:A.lineChannelId, redirect_uri:redirect, state:st, scope:'openid profile', nonce, bot_prompt:'aggressive' });  // 登入後接著邀請加官方帳號好友
