@@ -739,3 +739,64 @@ a.icon-btn.in::after{content:"";position:absolute;right:6px;bottom:6px;width:9px
 .hi-name{font-weight:900;font-size:18px;margin:0 0 12px}
 .mb-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#EAF8EF;border-radius:16px;padding:12px 16px;margin:0 0 26px;font-size:14px;color:var(--ink-2)}
 .mb-notice .btn{flex:none}
+
+/* 首頁：分類 chip、服務保證、系列分段 */
+.cat-chips{margin-bottom:22px}
+.svc-strip{list-style:none;padding:0;margin:0 0 56px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.svc-strip li{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:var(--r-s);padding:14px 16px}
+.svc-strip svg{flex:none;width:38px;height:38px;padding:7px;border-radius:50%;background:var(--rose-l);stroke:var(--rose-d);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.svc-strip b{display:block;font-size:15px;line-height:1.35}
+.svc-strip small{display:block;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.ser{margin-bottom:60px}
+.ser:last-child{margin-bottom:0}
+.ser-ban{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:20px;border-radius:var(--r-l);padding:30px 36px;margin-bottom:22px;overflow:hidden;position:relative;transition:transform .3s}
+.ser-ban:hover{transform:translateY(-3px)}
+.sb-txt small{font-family:var(--round);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--rose-d);font-weight:600}
+.sb-txt h3{font-size:clamp(26px,3vw,36px);font-weight:900;margin:2px 0 8px;line-height:1.25}
+.sb-txt p{margin:0;color:var(--ink-2);max-width:30em}
+.sb-pics{display:flex;justify-content:flex-end;align-items:center;min-height:150px}
+.sb-pics img{width:clamp(96px,12vw,150px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;background:#fff;border:5px solid #fff;box-shadow:var(--shadow);margin-left:-26px}
+.sb-pics img:nth-child(1){transform:rotate(-6deg) translateY(8px)}
+.sb-pics img:nth-child(2){transform:translateY(-10px);z-index:1}
+.sb-pics img:nth-child(3){transform:rotate(6deg) translateY(10px)}
+.fc-rail{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.fcard{background:#fff;border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.fcard:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.fc-pic{position:relative;display:block;aspect-ratio:1;background:#fff;overflow:hidden}
+.fc-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.corner{position:absolute;top:12px;left:12px;background:var(--rose);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px 999px 999px 4px;box-shadow:0 2px 0 var(--rose-d)}
+.corner.mk{background:var(--butter);color:var(--ink);box-shadow:0 2px 0 #D9A63A}
+.fc-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px;flex:1}
+.fc-body small{font-size:12px;color:var(--ink-3);line-height:1.4}
+.fc-body h3{margin:0;font-size:15.5px;font-weight:700;line-height:1.4}
+.fc-row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px}
+.fc-row .price{font-size:20px}
+.fc-row .add{width:38px;height:38px}
+.ser-more{margin-top:18px;text-align:right}
+@media (max-width:1024px){.svc-strip{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){
+  .ser-ban{grid-template-columns:1fr;padding:24px 22px 20px}
+  .sb-pics{justify-content:flex-start;min-height:0;padding-left:20px}
+  .sb-pics img{width:92px}
+  .fc-rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -24px;padding:4px 24px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .fc-rail::-webkit-scrollbar{display:none}
+  .fcard{flex:0 0 46%;scroll-snap-align:start}
+  .ser{margin-bottom:44px}
+  .ser-more{text-align:left;margin-top:10px}
+}
+@media (max-width:520px){
+  .svc-strip{gap:10px;margin-bottom:40px}
+  .svc-strip li{gap:8px;padding:10px 12px}
+  .svc-strip svg{width:32px;height:32px;padding:6px}
+  .svc-strip b{font-size:14px}
+  .svc-strip small{display:none}
+  .ser-ban{grid-template-columns:1fr auto;padding:20px 18px;gap:10px}
+  .sb-txt h3{font-size:24px}
+  .sb-txt p{font-size:14px}
+  .sb-pics{flex-direction:column;padding-left:0}
+  .sb-pics img{width:72px;margin:-14px 0 0;border-width:3px}
+  .sb-pics img:first-child{margin-top:0}
+  .sb-pics img:nth-child(n){transform:none}
+  .fcard{flex-basis:62%}
+  .fc-rail{margin:0 -16px;padding:4px 16px 10px}
+}

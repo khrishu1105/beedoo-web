@@ -121,10 +121,40 @@
           ${p.soldOut?`<span class="so-tag">售完</span>`:fs.length>1?`<a class="add" href="products/${p.id}/" aria-label="選擇${VAR(p)}：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>`:`<button class="add" data-add="${p.id}" aria-label="加入購物車：${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`}</div>
       </div>
     </article>`; };
+  const V = {};
+  // 首頁系列分段：每系列挑幾個有照片、可買的口味（輪流從各系列挑，避免全是同一系列）
+  const SERIES=[['meal','寶寶泥、蔬果與雞骨魚骨高湯粥，一包一餐，退冰加熱就能吃。'],['adv','13 個月以上，從粥進階到炊飯、燴料、烏龍麵，練習咀嚼。'],['snack','米餅、凍乾、肉鬆、貝果，出門帶著走，大人也能一起吃。'],['mama','滴雞精、白木耳飲、月子養生餐，給媽媽的補給。']];
+  function pickFlavors(cat,n){
+    const qs=D.products.filter(p=>p.cat===cat&&!p.todo&&!p.soldOut&&p.art!=='bag').map(p=>{ const fs=flavorsOf(p);
+      return fs.length?fs.filter(f=>!f.so&&FIMG(f.code)).map(f=>[p,f]):(p.img?[[p,null]]:[]); }).filter(q=>q.length);
+    const out=[]; for(let i=0;out.length<n&&qs.some(q=>q.length>i);i++) qs.forEach(q=>{ if(q[i]&&out.length<n) out.push(q[i]); });
+    return out; }
+  const fcardHTML = ([p,f]) => { const img=f?FIMG(f.code):p.img, key=f?`${p.id}|${f.code}`:p.id, nm=f?f.name:p.name;
+    const mk=f&&f.mark?MARK[f.mark]||f.mark:'', badge=mk||p.tag||'';
+    return `<article class="fcard">
+      <a class="fc-pic" href="products/${p.id}/"><img src="${esc(img)}" alt="${esc(nm)}" width="360" height="360" loading="lazy">${badge?`<span class="corner${mk?' mk':''}">${esc(badge)}</span>`:''}</a>
+      <div class="fc-body"><small>${esc(p.name)}・${esc(p.spec)}</small><h3><a href="products/${p.id}/">${esc(nm)}</a></h3>
+        <div class="fc-row"><span class="price"><small>$</small>${money(priceOf(p,f&&f.code))}<small class="unit">／${esc(p.unit||'件')}</small></span>
+        <button class="add" data-addf="${esc(key)}" aria-label="加入購物車：${esc(nm)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+    </article>`; };
+  V.series = () => SERIES.map(([id,desc])=>{ const c=D.categories.find(x=>x.id===id); const ps=c&&pickFlavors(id,7); if(!ps||!ps.length) return '';
+    const cards=ps.slice(0,4), pics=(ps.length>4?ps.slice(4):ps).concat(ps).slice(0,3);
+    return `<div class="ser" id="ser-${id}">
+      <a class="ser-ban bg-${c.color} rv" href="shop/${id}/"><div class="sb-txt"><small>${esc(c.en)}</small><h3>${esc(c.name)}</h3><p>${esc(desc)}</p></div>
+        <div class="sb-pics" aria-hidden="true">${pics.map(([p,f])=>`<img src="${esc(f?FIMG(f.code):p.img)}" alt="" width="200" height="200" loading="lazy">`).join('')}</div></a>
+      <div class="fc-rail">${cards.map(fcardHTML).join('')}</div>
+      <div class="ser-more"><a class="btn btn-ghost btn-sm" href="shop/${id}/">看整份菜單</a></div>
+    </div>`; }).join('');
+  const SVC_ICON={
+    store:'<path d="M4 10l1.5-5h13L20 10"/><path d="M4 10h16v2a3 3 0 0 1-5.3 1.9A3 3 0 0 1 12 15a3 3 0 0 1-2.7-1.1A3 3 0 0 1 4 12z"/><path d="M5.5 14.5V20h13v-5.5M10 20v-4h4v4"/>',
+    line:'<path d="M12 4c-4.7 0-8.5 3-8.5 6.8 0 3.4 3 6.2 7.1 6.7l-.4 2.3 3.6-2.4c3.6-.8 6.7-3.4 6.7-6.6C20.5 7 16.7 4 12 4z"/><path d="M8.5 11l2 2 4-4"/>',
+    truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M8.5 9.5v4M6.5 11.5h4"/>',
+    gift:'<path d="M4 10h16v3H4zM5.5 13h13v7h-13zM12 10v10"/><path d="M12 10c-1-3-5-4-5-1.5S10.5 10 12 10zm0 0c1-3 5-4 5-1.5S13.5 10 12 10z"/>'};
+  V.svcStrip = () => `<ul class="svc-strip rv">${[['store','門市自取','林口文化三路，備好通知你'],['line','LINE 確認訂單','下單後門市用 LINE 跟你確認'],['truck','冷凍宅配','全程冷凍，運費由門市確認'],['gift','寄餐 40 贈 8','放門市冷凍庫，想吃再拿']]
+    .map(([ic,t,d])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${SVC_ICON[ic]}</svg><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>`;
   const wave = (color,flip) => `<svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" style="color:${color};${flip?'transform:scaleY(-1)':''}" aria-hidden="true"><path fill="currentColor" d="M0 24c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v24H0z"/></svg>`;
 
   /* ───────── 頁面 ───────── */
-  const V = {};
   V.promoBar = () => (D.promos&&D.promos.length) ? `<section class="promo-bar" aria-label="本月推廣"><div class="wrap"><div class="pb-track" data-pb>${D.promos.map((x,i)=>`
       <a class="pb-slide bg-${esc(x.color)}" href="${esc(x.link)}" aria-label="${esc(x.title)}"><div class="pb-txt"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="pb-cta">${esc(x.cta)} ›</span><div class="pb-pic">${x.img?`<img src="${esc(x.img)}" alt="" width="720" height="720"${i?' loading="lazy"':''}>`:ART(x.art)}</div></a>`).join('')}</div>
       <div class="pb-dots">${D.promos.map((x,i)=>`<button data-pbi="${i}" aria-label="第 ${i+1} 則"${i?'':' class="on"'}></button>`).join('')}</div></div></section>` : '';
@@ -164,9 +194,10 @@
     ${wave('var(--paper)')}
     <section class="sec paper" style="padding-top:40px">
       <div class="wrap">
-        <div class="sec-head rv"><div><div class="en">Shop by category</div><h2>今天想幫誰買？</h2></div></div>
-        <div class="cats">${D.categories.map(c=>{const p=D.products.find(x=>x.cat===c.id);return `
-          <a class="cat bg-${c.color} rv" href="shop/${c.id}/"><div><small>${esc(c.en)}</small><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p></div><div class="art${p&&p.img?' has-photo':''}">${p&&p.img?PIC(p):ART(p?p.art:'box')}</div></a>`}).join('')}</div>
+        <div class="sec-head rv"><div><div class="en">Shop online</div><h2>今天想買點什麼？</h2></div><a class="link-more" href="shop/meal/">打開訂購單</a></div>
+        <nav class="filters cat-chips rv" aria-label="商品分類">${D.categories.map(c=>`<a class="chip" href="shop/${c.id}/">${esc(c.name)}</a>`).join('')}</nav>
+        ${V.svcStrip()}
+        ${V.series()}
       </div>
     </section>
     ${V.brandRail()}
@@ -193,18 +224,12 @@
         </ol>
       </div>
     </section>
-    <section class="sec paper">
-      <div class="wrap">
-        <div class="sec-head rv"><div><div class="en">Best sellers</div><h2>媽媽們的回購清單</h2></div><a class="link-more" href="shop/meal/">寶寶粥・泥</a></div>
-        <div class="grid">${D.bestSellers.map(id=>cardHTML(byId(id))).join('')}</div>
-      </div>
-    </section>
     <section class="sec" style="padding-top:0">
       <div class="wrap"><div class="promo rv">
         <div><div class="en" style="font-family:var(--round);letter-spacing:.14em;font-size:14px;color:var(--rose-d)">KEEP ＆ DELIVERY</div>
           <h2>你寄餐，我外送</h2>
           <p>寄餐買 40 組送 8 組，再送 3 次免費週四外送。買起來放在門市冷凍庫，想吃再拿，不佔家裡冰箱。</p>
-          <p class="hint" style="color:var(--ink-2)">週四預約外送：${esc(D.deliveryAreas)}<br>寄餐購買限林口門市</p></div>
+          <p class="hint" style="color:var(--ink-2)">寄餐購買限林口門市</p></div>
         <div class="promo-num"><span class="num">40</span><i>贈</i><span class="num">8</span></div>
       </div></div>
     </section>
@@ -243,7 +268,7 @@
         <div class="store-info rv">
           <div class="en" style="font-family:var(--round);color:var(--rose);letter-spacing:.14em;font-size:14px">VISIT US</div>
           ${isPage?'<h1 style="font-size:30px;margin:0 0 18px">芽米寶貝 林口門市</h1>':'<h3>芽米寶貝 林口門市</h3>'}
-          <div class="svc"><span>兒童遊戲區</span><span>寄餐服務</span><span>週四外送</span><span>芽米寶貝林口門市</span></div>
+          <div class="svc"><span>兒童遊戲區</span><span>寄餐服務</span><span>門市自取</span><span>芽米寶貝林口門市</span></div>
           <dl>
             <dt>地址</dt><dd>${esc(D.store.address)}</dd>
             <dt>電話</dt><dd><a href="tel:${D.store.phone.replace(/-/g,'')}">${esc(D.store.phone)}</a></dd>
@@ -257,7 +282,7 @@
     </section>`;
 
   V.faq = () => `<div class="faq">${[
-    ['冷凍商品怎麼寄？','冷凍商品走低溫宅配。林口、龜山、新莊、泰山、五股、八里、南崁可以預約週四外送。'],
+    ['冷凍商品怎麼寄？','冷凍商品走低溫宅配，運費由門市確認後告訴你；也可以到林口門市自取。'],
     ['寄餐 40 贈 8 怎麼算？','寄餐買 40 組送 8 組，再送 3 次免費週四外送。寄餐購買限林口門市，線上下單時選「寄餐」即可。'],
     ['什麼是寄餐？','一次買多比較划算，但家裡冰箱放不下？可以先寄放在門市冷凍庫，之後分次來拿。登入會員就能看到剩幾包、什麼時候到期。'],
     ['我是門市會員，線上要重新註冊嗎？','不用。用 LINE 登入後輸入手機號碼，收到簡訊驗證碼確認是本人，就會自動帶入店裡的會員資料與點數。'],
@@ -293,7 +318,7 @@
     const p=byId(id); if(!p) return V.notfound();
     const c=catOf(p.cat);
     const fs0=flavorsOf(p);
-    setMeta(`${p.brand==='芽米寶貝'?'芽米寶貝 ':''}${p.name}｜芽米寶貝林口門市・貝多媽媽`, `${p.brand==='芽米寶貝'?'芽米寶貝':''}${p.name}（${p.spec}）${fs0.length>1?'，共 '+fs0.length+' 種'+VAR(p)+'：'+fs0.slice(0,4).map(f=>f.name).join('、')+'等':''}。${p.desc||c.desc} ${p.brand==='EVERPOLL'?'EVERPOLL 愛科濾淨，林口門市代理。':'林口門市自取、週四外送、冷凍宅配。'}`);
+    setMeta(`${p.brand==='芽米寶貝'?'芽米寶貝 ':''}${p.name}｜芽米寶貝林口門市・貝多媽媽`, `${p.brand==='芽米寶貝'?'芽米寶貝':''}${p.name}（${p.spec}）${fs0.length>1?'，共 '+fs0.length+' 種'+VAR(p)+'：'+fs0.slice(0,4).map(f=>f.name).join('、')+'等':''}。${p.desc||c.desc} ${p.brand==='EVERPOLL'?'EVERPOLL 愛科濾淨，林口門市代理。':'林口門市自取、冷凍宅配。'}`);
     setProductLD(p);
     const rel=D.products.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,4);
     const fs=flavorsOf(p), sel=fs[0];
@@ -548,7 +573,6 @@
         <h2 style="font-size:24px">門市服務</h2>
         <p>芽米寶貝林口門市由貝多媽媽經營，店裡有芽米寶貝全系列冷凍副食品現貨：寶寶泥、蔬果與雞骨魚骨高湯粥、炊飯、燴料、烏龍麵，以及米餅、凍乾、肉鬆等常溫點心。</p>
         <p><b>寄餐服務</b>：一次買多比較划算但冰箱放不下，可以寄放在門市冷凍庫分次領取。目前寄餐 40 組送 8 組，再送 3 次週四外送。</p>
-        <p><b>週四預約外送</b>：${esc(D.deliveryAreas)}。</p>
         <p><b>兒童遊戲區</b>：店裡有小朋友可以玩的遊戲區，大人慢慢挑、小孩也待得住。</p>
         <p>不確定寶寶該吃哪個系列，可以先用<a href="menu/" style="color:var(--rose-d);font-weight:700">一週菜單工具</a>排排看，或直接打電話問門市。</p>
       </div></section></div>`; };

@@ -1,0 +1,57 @@
+/* 右下角吉祥物「芽芽寶寶」（js/buddy.js）。z-index 70：在手機分頁列(60)之上、遮罩(80)／購物車抽屜(90)／選單(95)／提示(120)之下 */
+.bd{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;
+  opacity:0;transform:translateY(24px);transition:opacity .4s,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.bd.in{opacity:1;transform:none}
+.bd.off{display:none}
+.bd.hide{opacity:0;transform:translateY(24px);visibility:hidden}
+.bd>*{pointer-events:auto}
+
+/* 吉祥物 */
+.bd-pal{position:relative;width:84px;height:134px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;order:3}
+.bd-p{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s;user-select:none;-webkit-user-drag:none}
+.bd-p.on{opacity:1;animation:bd-bob 2.4s ease-in-out infinite}
+.bd-p.on[data-pose="jump"]{animation:bd-hop .9s cubic-bezier(.34,1.56,.64,1) 2}
+.bd-pal:hover .bd-p.on,.bd-pal:focus-visible .bd-p.on{animation:bd-hop .6s cubic-bezier(.34,1.56,.64,1)}
+.bd-pal:focus-visible{outline:3px solid var(--rose,#E26C78);outline-offset:2px;border-radius:20px}
+@keyframes bd-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes bd-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) rotate(-3deg)}70%{transform:translateY(0) scale(1.04,.96)}}
+
+/* 對話泡泡 */
+.bd-say{order:2;position:relative;display:flex;align-items:center;gap:2px;max-width:min(240px,calc(100vw - 120px));margin-right:58px;margin-bottom:-26px;
+  background:#fff;border:2.5px solid var(--ink,#4A2B30);border-radius:18px 18px 4px 18px;box-shadow:0 4px 0 var(--ink,#4A2B30);padding:8px 4px 8px 14px;transform-origin:100% 100%}
+.bd-say::after{display:none;content:"";position:absolute;right:-9px;bottom:-3px;width:14px;height:14px;background:#fff;border-right:2.5px solid var(--ink,#4A2B30);border-bottom:2.5px solid var(--ink,#4A2B30);transform:skewX(-35deg) rotate(-8deg);border-radius:0 0 4px 0}
+.bd-say.pop{animation:bd-pop .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bd-pop{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.bd-msg{font-size:14px;font-weight:700;line-height:1.45;color:var(--ink,#4A2B30);text-decoration:none;flex:1;min-width:0}
+.bd-msg:hover{color:var(--rose-d,#C9505D)}
+.bd-msg[target]{color:#06A04A}
+.bd-x{flex:none;width:28px;height:28px;border:0;background:none;border-radius:50%;font-size:18px;line-height:1;color:var(--ink-3,#A88E92);cursor:pointer}
+.bd-x:hover{background:var(--rose-l,#FBE3E5);color:var(--ink,#4A2B30)}
+.bd.min .bd-say{display:none}
+
+/* 購物車（有東西才出現） */
+.bd-cart{order:1;display:none;position:relative;width:50px;height:50px;margin-right:16px;border-radius:50%;border:2.5px solid var(--ink,#4A2B30);background:var(--rose,#E26C78);box-shadow:0 4px 0 var(--ink,#4A2B30);cursor:pointer;place-items:center;padding:0}
+.bd.has-cart .bd-cart{display:grid}
+.bd-cart svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bd-cart:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink,#4A2B30)}
+.bd-n{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--butter,#F6C760);color:var(--ink,#4A2B30);font:700 12px/22px var(--round,system-ui);border:2px solid var(--ink,#4A2B30)}
+
+/* 手機：分頁列上方、縮小 */
+@media (max-width:860px){
+  .bd{right:max(10px,env(safe-area-inset-right));bottom:calc(74px + env(safe-area-inset-bottom))}
+  .bd-pal{width:64px;height:102px}
+  .bd-say{margin-right:44px;margin-bottom:-20px;max-width:min(210px,calc(100vw - 96px))}
+  .bd-msg{font-size:13px}
+  .bd-cart{width:44px;height:44px;margin-right:10px}
+}
+/* 吉祥物重新設計前：LINE 綠圓按鈕 */
+.bd-pal.bd-ic{width:58px;height:58px;border-radius:50%;background:#06C755;border:2.5px solid var(--ink,#4A2B30);box-shadow:0 4px 0 var(--ink,#4A2B30);display:grid;place-items:center;animation:bd-bob 2.4s ease-in-out infinite}
+.bd-pal.bd-ic svg{width:40px;height:40px;display:block}
+.bd-pal.bd-ic:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink,#4A2B30)}
+.bd-ic~.bd-say,.bd-say:has(~.bd-ic){margin-right:8px;margin-bottom:2px}
+@media (max-width:860px){.bd-pal.bd-ic{width:52px;height:52px}.bd-pal.bd-ic svg{width:36px;height:36px}}
+@media print{.bd{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .bd,.bd-p,.bd-say{transition:none}
+  .bd-p.on,.bd-pal.bd-ic,.bd-p.on[data-pose="jump"],.bd-pal:hover .bd-p.on,.bd-say.pop{animation:none}
+}
