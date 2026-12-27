@@ -52,7 +52,7 @@
   function renderDrawer(){
     const items=cartItems(), sub=subtotal(), el=$('#drawerBody'), ft=$('#drawerFoot');
     if(!items.length){
-      el.innerHTML=`<div class="empty"><div style="width:110px;margin:0 auto 12px">${LOGO_MARK}</div><p>購物車還是空的<br>先去逛逛新春年貨吧</p><a class="btn btn-rose btn-sm" href="shop/cny/" data-close>逛年貨</a></div>`;
+      el.innerHTML=`<div class="empty"><div style="width:110px;margin:0 auto 12px">${LOGO_MARK}</div><p>購物車還是空的</p><a class="btn btn-rose btn-sm" href="shop/meal/" data-close>打開訂購單</a></div>`;
       ft.hidden=true; return;
     }
     ft.hidden=false;
@@ -145,9 +145,9 @@
       <div class="wrap">
         <div>
           <span class="eyebrow rv"><i>芽米寶貝</i>林口門市・寄餐 40 贈 8 活動中</span>
-          <h1 class="rv">過年回家<br><em>寶寶的飯<svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M4 14C50 4 150 4 196 12"/></svg></em><br>也幫你備好了</h1>
-          <p class="lead rv">芽米寶貝林口門市。寶寶泥、高湯粥、炊飯到米餅，門市菜單線上都買得到；再加上自家滴雞精與木耳飲，年貨一次買齊。</p>
-          <div class="hero-cta rv"><a class="btn btn-rose" href="shop/cny/">逛新春年貨</a><a class="btn btn-ghost" href="#age">照月齡挑</a></div>
+          <h1 class="rv">過年回家<br><em>全家的年貨<svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M4 14C50 4 150 4 196 12"/></svg></em><br>一次幫你備好</h1>
+          <p class="lead rv">寶寶泥、高湯粥、炊飯到米餅，芽米寶貝林口門市的整份菜單線上都買得到。照訂購單勾好數量，一次結帳。</p>
+          <div class="hero-cta rv"><a class="btn btn-rose" href="shop/meal/">開始選購</a><a class="btn btn-ghost" href="#age">照月齡挑</a></div>
           <div class="countdown rv"><div class="lbl"><b>年前冷凍宅配</b>收單倒數</div><div data-cd="cny">${cdHTML('cd1')}</div></div>
         </div>
         <div class="hero-art">
@@ -211,16 +211,18 @@
     <section class="sec rose">
       <div class="wrap keep">
         <div>
-          <div class="en rv" style="font-family:var(--round);color:var(--rose);letter-spacing:.14em;font-size:14px">MEMBER ＆ KEEP</div>
-          <h2 class="rv">店裡的會員<br>線上直接接得上</h2>
-          <p class="rv" style="color:var(--ink-2)">已經是門市會員？用 LINE 登入、驗證手機號碼，就會自動帶入你在店裡的會員資料。</p>
-          <ul class="rv"><li>寄餐還剩幾包、什麼時候到期，手機就查得到</li><li>門市與官網點數合併，消費都算數</li><li>手機簡訊驗證才看得到，別人拿你電話也查不到</li></ul>
-          ${D.live.member?`<a class="btn btn-line rv" href="member/">用 LINE 登入查詢</a>`:`<span class="btn btn-ghost rv" style="cursor:default">線上查詢即將開放</span>`}
+          <div class="en rv" style="font-family:var(--round);color:var(--rose);letter-spacing:.14em;font-size:14px">MEMBER</div>
+          <h2 class="rv">用 LINE 登入<br>訂單到哪自己看</h2>
+          <p class="rv" style="color:var(--ink-2)">不用註冊、不用記密碼。登入後下單，門市確認、備好、出貨，都會用官方 LINE 通知你。</p>
+          <ul class="rv"><li>訂單進度在會員中心隨時查得到</li><li>收件資料存一次，下次結帳自動帶入</li><li>寄餐餘額與門市點數，之後也會放在這裡</li></ul>
+          <div class="rv" id="homeMember">${homeMemberBtn()}</div>
         </div>
         <div class="phone rv">
-          <div class="hello">畫面示意</div><div class="who">王○○ 的寄餐</div>
-          ${D.demoMember.keep.map(k=>`<div class="balance"><div class="row"><b>${esc(k.item)}</b><span class="left">${k.left}<small style="font-size:13px"> 包</small></span></div><div class="bar"><i style="width:${k.left/k.total*100}%"></i></div><div class="hint" style="margin-top:6px">到期 ${esc(k.exp)}</div></div>`).join('')}
-          <div class="pts"><span>會員點數</span><b class="num">${D.demoMember.points} 點</b></div>
+          <div class="hello">畫面示意</div><div class="who">王○○ 的訂單</div>
+          <div class="balance"><div class="row"><b class="num">A0127-031</b><span class="st st-ready">可取貨</span></div>
+            <div class="hint" style="margin-top:6px">雞骨高湯粥 × 6・寶寶炊飯 × 4</div>
+            <ol class="demo-steps"><li class="on">已確認</li><li class="on">備好了</li><li>完成</li></ol></div>
+          <div class="demo-line"><span>官方 LINE</span><p>王○○ 您好，您的訂單備好了，可以來店取貨囉 🎉</p></div>
         </div>
       </div>
     </section>
@@ -230,6 +232,11 @@
       ${V.faq()}
     </div></section>`;
 
+  function homeMemberBtn(){
+    const a=S&&S.auth&&S.auth.get();
+    if(a) return `<p class="hi-name">嗨，${esc(a.name||'會員')} 👋</p><a class="btn btn-rose" href="member/">看我的訂單</a>`;
+    return S&&S.loginOn?`<button class="btn btn-line" data-auth="line" data-ret="member">用 LINE 登入</button>`:`<span class="btn btn-ghost" style="cursor:default">會員登入即將開放</span>`;
+  }
   V.storeSec = (isPage) => `
     <section class="sec" id="store">
       <div class="wrap store">
@@ -481,7 +488,9 @@
     const box=$('#mb'); if(!box) return;
     let r; try{ r=await S.call('member-me'); }catch(e){ if(e.status===401) return route(); box.innerHTML=`<h1>會員中心</h1><p>${esc(e.message)}</p>`; return; }
     const m=r.member, os=r.orders;
-    box.innerHTML=`<h1>嗨，${esc(m.name)}</h1><p style="color:var(--ink-2);margin:0 0 26px">${esc(m.since)} 加入網站會員</p>
+    const ln=(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?D.store.lineUrl:'';
+    box.innerHTML=`<h1>嗨，${esc(m.name)} 👋</h1><p style="color:var(--ink-2);margin:0 0 14px">${esc(m.since)} 加入網站會員</p>
+      <div class="mb-notice"><span>訂單有變動會用官方 LINE 通知你，請確認已加好友</span>${ln?`<a class="btn btn-line btn-sm" href="${esc(ln)}" target="_blank" rel="noopener">加好友</a>`:''}</div>
       <div class="dash">
         <div class="panel"><h2>我的訂單</h2>${os.length?os.map(o=>`<div class="mo">
           <div class="mo-h"><b class="num">${esc(o.no)}</b><span class="st st-${esc(o.status)}">${ST_LABEL[o.status]||esc(o.status)}</span></div>
@@ -643,6 +652,6 @@
   }
   saveCart(); route(); syncLive();
   // 有登入就把目前購物車同步一次（先加購物車、後來才登入的情況）；頂端會員圖示顯示已登入
-  function markLogin(){ const a=S.auth&&S.auth.get(); $$('a.icon-btn[href="member/"]').forEach(el=>{ el.classList.toggle('in',!!a); el.title=a?`已登入：${a.name||'會員'}`:'會員登入'; }); }
+  function markLogin(){ const a=S.auth&&S.auth.get(); $$('a.icon-btn[href="member/"]').forEach(el=>{ el.classList.toggle('in',!!a); el.title=a?`已登入：${a.name||'會員'}`:'會員登入'; });  const hm=$('#homeMember'); if(hm) hm.innerHTML=homeMemberBtn(); }
   markLogin(); if(S.auth&&S.auth.get()&&Object.keys(cart).length) cartChanged();
 })();
