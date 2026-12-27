@@ -251,6 +251,16 @@
         </div>
       </div>
     </section>
+    <section class="sec paper"><div class="wrap">
+      <div class="sec-head rv"><div><div class="en">REVIEWS</div><h2>爸媽怎麼說</h2></div>
+        <a class="more" href="https://www.google.com/maps/search/?api=1&query=%E8%8A%BD%E7%B1%B3%E5%AF%B6%E8%B2%9D+%E6%9E%97%E5%8F%A3%E9%96%80%E5%B8%82" target="_blank" rel="noopener">看全部 Google 評論 →</a></div>
+      <div class="rvw-sum rv"><b class="num">4.9</b><span class="rvw-stars" aria-hidden="true">★★★★★</span><span>Google 評論 168 則・林口門市</span></div>
+      <div class="rvw rv">${[
+        ['Yan ying','寶寶超愛吃芽米，每次都吃得津津有味。芽米也很友善，讓媽咪分批取貨，不用一次囤在冰箱佔空間。'],
+        ['Kimberly','第一次來買芽米寶貝，服務都很親切～'],
+        ['Eva tsai','之前買過常溫粥跟雞骨高湯粥，還有米餅！寶寶都很買單～！']
+      ].map(([n,t])=>`<figure><div class="rvw-stars" aria-label="5 顆星">★★★★★</div><blockquote>${esc(t)}</blockquote><figcaption>${esc(n)}・Google 評論</figcaption></figure>`).join('')}</div>
+    </div></section>
     ${V.storeSec()}
     <section class="sec paper"><div class="wrap">
       <div class="sec-head rv" style="justify-content:center;text-align:center"><div><div class="en">FAQ</div><h2>常見問題</h2></div></div>
@@ -579,7 +589,7 @@
   V.privacy = () => { setMeta('隱私權政策｜貝多媽媽 芽米寶貝林口門市','貝多媽媽（芽米寶貝林口門市）官網如何收集、使用與保護你的個人資料。');
     const sec=(t,b)=>`<h2 style="font-size:20px;margin:28px 0 8px">${t}</h2>${b}`;
     return `<div class="page"><div class="wrap" style="max-width:760px"><div class="crumb"><a href="./">首頁</a> / 隱私權政策</div><h1>隱私權政策</h1>
-      <p style="color:var(--ink-2)">本網站由貝多行銷經營（芽米寶貝林口門市，${esc(D.store.address)}）。我們只收集提供服務需要的資料，不會賣給或交換給其他公司。最後更新：2026 年 12 月 27 日。</p>
+      <p style="color:var(--ink-2)">本網站由貝多行銷有限公司（統一編號 82864762）經營（芽米寶貝林口門市，${esc(D.store.address)}）。我們只收集提供服務需要的資料，不會賣給或交換給其他公司。最後更新：2026 年 12 月 27 日。</p>
       ${sec('我們收集哪些資料',`<ul style="color:var(--ink-2)">
         <li><b>LINE 登入</b>：你的 LINE 顯示名稱與 LINE 提供的使用者識別碼。我們拿不到你的好友名單、聊天內容或電話。</li>
         <li><b>訂單</b>：收件人姓名、手機、地址或取貨門市、希望日期、備註、購買的商品與金額。</li>
