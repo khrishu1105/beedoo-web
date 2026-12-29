@@ -37,9 +37,9 @@ window.BDM = {
   shipping: {
     pickup:  { name: '門市自取', group: 'store', fee: 0, note: '林口門市取貨，現場出示訂單編號' },
     keep:    { name: '寄餐（寄放林口門市）', group: 'store', fee: 0, note: '放門市冷凍庫，分次來拿；要先用 LINE 登入' },
-    frozen:  { name: '冷凍宅配', group: 'home', fee: 190, freeOver: 1900, todo: true, note: '低溫物流，全台本島' },
-    ambient: { name: '常溫宅配', group: 'home', fee: 80, freeOver: 999, todo: true, note: '只限常溫商品' },
-    cvs:     { name: '超商取貨', group: 'home', fee: 60, todo: true, note: '7-ELEVEN、全家，只限常溫商品' },
+    frozen:  { name: '冷凍宅配', group: 'home', fee: 200, freeOver: 2000, note: '低溫物流，全台本島' },
+    ambient: { name: '常溫宅配', group: 'home', fee: 120, freeOver: 1200, note: '只限常溫商品' },
+    cvs:     { name: '超商取貨', group: 'home', fee: 70, freeOver: 999, note: '7-ELEVEN、全家，只限常溫商品' },
     thu:     { name: '週四預約外送', group: 'home', off: true, fee: 100, freeOver: 699, todo: true, note: '林口、龜山、新莊、泰山、五股、八里、南崁' }
   },
 

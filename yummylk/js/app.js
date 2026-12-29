@@ -150,7 +150,7 @@
     line:'<path d="M12 4c-4.7 0-8.5 3-8.5 6.8 0 3.4 3 6.2 7.1 6.7l-.4 2.3 3.6-2.4c3.6-.8 6.7-3.4 6.7-6.6C20.5 7 16.7 4 12 4z"/><path d="M8.5 11l2 2 4-4"/>',
     truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M8.5 9.5v4M6.5 11.5h4"/>',
     gift:'<path d="M4 10h16v3H4zM5.5 13h13v7h-13zM12 10v10"/><path d="M12 10c-1-3-5-4-5-1.5S10.5 10 12 10zm0 0c1-3 5-4 5-1.5S13.5 10 12 10z"/>'};
-  V.svcStrip = () => `<ul class="svc-strip rv">${[['store','門市自取','林口文化三路，備好通知你'],['line','LINE 確認訂單','下單後門市用 LINE 跟你確認'],['truck','冷凍宅配','全程冷凍，運費由門市確認'],['gift','寄餐 40 贈 8','放門市冷凍庫，想吃再拿']]
+  V.svcStrip = () => `<ul class="svc-strip rv">${[['store','門市自取','林口文化三路，備好通知你'],['line','LINE 確認訂單','下單後門市用 LINE 跟你確認'],['truck','冷凍宅配','全程冷凍，滿 $2,000 免運'],['gift','寄餐 40 贈 8','放門市冷凍庫，想吃再拿']]
     .map(([ic,t,d])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${SVC_ICON[ic]}</svg><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>`;
   const wave = (color,flip) => `<svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" style="color:${color};${flip?'transform:scaleY(-1)':''}" aria-hidden="true"><path fill="currentColor" d="M0 24c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v24H0z"/></svg>`;
 
@@ -292,7 +292,7 @@
     </section>`;
 
   V.faq = () => `<div class="faq">${[
-    ['冷凍商品怎麼寄？','冷凍商品走低溫宅配，運費由門市確認後告訴你；也可以到林口門市自取。'],
+    ['冷凍商品怎麼寄？','冷凍商品走黑貓低溫宅配，運費 $200，滿 $2,000 免運；常溫商品宅配 $120（滿 $1,200 免運），超商取貨 $70（滿 $999 免運）。也可以到林口門市自取，不收運費。'],
     ['寄餐 40 贈 8 怎麼算？','寄餐買 40 組送 8 組，再送 3 次免費週四外送。寄餐購買限林口門市，線上下單時選「寄餐」即可。'],
     ['什麼是寄餐？','一次買多比較划算，但家裡冰箱放不下？可以先寄放在門市冷凍庫，之後分次來拿。登入會員就能看到剩幾包、什麼時候到期。'],
     ['我是門市會員，線上要重新註冊嗎？','不用。用 LINE 登入後輸入手機號碼，收到簡訊驗證碼確認是本人，就會自動帶入店裡的會員資料與點數。'],
@@ -366,8 +366,17 @@
     if(e.target.id==='addBtn'){ const id=CUR.arg; const r=$('[name=flv]:checked'); add(id,Math.max(1,parseInt($('#qty').value)||1),r&&r.value); }
   });
 
+  // 線上付款（綠界）：D.live.pay 正式開；網址帶 ?paytest=1 只在這個分頁開（測試用）
+  if(/[?&]paytest=1/.test(location.search)) ss.set('bdm-paytest',true);
+  const PAYON=()=>!!(S.on&&(D.live.pay||ss.get('bdm-paytest',false)));
+  const PAY_OPTS=()=>PAYON()?[['card','信用卡一次付清','Visa／Master／JCB，在綠界付款頁輸入，本站不經手卡號'],['atm','ATM 轉帳','綠界給你一組專屬帳號，轉帳後自動確認'],['store','到店付款','門市自取、寄餐，來店時再付']]
+    :[['store','到店或取貨時付款','門市自取、寄餐在店裡付；外送、宅配由門市跟你確認'],['transfer','轉帳','送出後門市會用 LINE 或電話給你帳號']];
+  const ONLINE=k=>k==='card'||k==='atm';
   V.checkout = () => {
     setMeta('結帳｜貝多媽媽');
+    const back=new URLSearchParams(location.search);
+    if(back.get('order')&&back.get('t')){ setTimeout(()=>pollOrder(back.get('order'),back.get('t')),0);
+      return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><div id="payBox"><h1>確認付款結果中…</h1><p style="color:var(--ink-2)">請稍等幾秒，不要關掉這一頁。</p></div></div></div>`; }
     const items=cartItems(); if(!items.length) return `<div class="page"><div class="wrap"><h1>結帳</h1><div class="empty"><p>購物車是空的</p><a class="btn btn-rose" href="shop/">去逛逛</a></div></div></div>`;
     const frozen=hasFrozen(), ships=Object.entries(D.shipping).filter(([k,s])=>!s.off);
     const shipDis=k=>((k==='ambient'||k==='cvs')&&frozen)?'（購物車有冷凍商品）':(k==='keep'&&!frozen)?'（只限冷凍商品）':'';
@@ -394,15 +403,10 @@
             <div class="field"><label for="f-date">希望到貨日</label><input id="f-date" type="date"></div>
             <div class="field"><label for="f-note">備註</label><textarea id="f-note" maxlength="200" placeholder="例如：送禮請不要放價格單"></textarea></div>
           </div>
-          ${S.on&&!D.live.pay?`<div class="panel"><h2><span class="n">3</span>付款方式</h2><div class="opts">
-            ${[['store','到店或取貨時付款','門市自取、寄餐在店裡付；外送、宅配由門市跟你確認'],['transfer','轉帳','送出後門市會用 LINE 或電話給你帳號']].map(([k,t,n],i)=>`<label class="opt"><input type="radio" name="pay" value="${k}" ${i===0?'checked':''}><span><b>${t}</b><small>${n}</small></span></label>`).join('')}
+          ${S.on?`<div class="panel"><h2><span class="n">3</span>付款方式</h2><div class="opts" id="payOpts">
+            ${PAY_OPTS().map(([k,t,n],i)=>`<label class="opt"><input type="radio" name="pay" value="${k}" ${i===0?'checked':''}><span><b>${t}</b><small>${n}</small></span></label>`).join('')}
           </div>
           ${S.loginOn&&!S.auth.get()?`<p class="co-login">用 LINE 登入，訂單會存在會員中心，下次也不用重填資料。<button type="button" class="btn btn-line btn-sm" data-auth="line" data-ret="checkout">LINE 登入</button></p>`:''}
-          </div>`:D.live.pay?`<div class="panel"><h2><span class="n">3</span>付款方式</h2><div class="opts">
-            ${[['card','信用卡一次付清','Visa／Master／JCB，於綠界付款頁輸入，本站不經手卡號'],['atm','ATM 虛擬帳號','48 小時內轉帳，入帳後自動確認'],['linepay','LINE Pay','跳轉 LINE Pay 付款']].map(([k,t,n],i)=>`<label class="opt"><input type="radio" name="pay" value="${k}" ${i===0?'checked':''}><span><b>${t}</b><small>${n}</small></span></label>`).join('')}
-          </div></div>
-          <div class="panel"><h2><span class="n">4</span>電子發票</h2>
-            <div class="field"><select id="f-inv" aria-label="發票類型"><option>會員載具（寄到 Email）</option><option>手機條碼載具</option><option>公司統編</option><option>捐贈發票</option></select></div>
           </div>`:`<div class="panel" style="background:var(--butter-l);border-color:transparent"><h2><span class="n">3</span>送出訂單</h2>
             <p style="margin:0;color:var(--ink-2)">線上付款準備中。填好資料後按「複製訂單」，貼到 LINE 傳給門市，或直接打電話，門市會跟你確認取貨與付款。</p></div>`}
         </div>
@@ -414,10 +418,9 @@
             <div class="sum-row"><span>小計</span><span class="num">$${money(subtotal())}</span></div>
             <div class="sum-row"><span>運費</span><span class="num" id="shipFee"></span></div>
             <div class="sum-row total"><span>合計</span><span class="num" id="grand"></span></div>
-            ${S.on&&!D.live.pay?`<button class="btn btn-rose btn-block" type="submit" id="coSubmit">送出訂單</button>
-            <p class="hint" style="margin:12px 0 0">送出後門市會用 LINE 或電話跟你確認取貨與付款，現在不會扣款。</p>
-            ${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">有問題先問官方 LINE</a>`:''}`:D.live.pay?`<button class="btn btn-rose btn-block" type="submit">前往付款</button>
-            <div class="secure"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>付款由綠界科技處理，全程 HTTPS 加密，本站不儲存卡號</div>`:`<button class="btn btn-rose btn-block" type="submit">複製訂單</button>
+            ${S.on?`<button class="btn btn-rose btn-block" type="submit" id="coSubmit">送出訂單</button>
+            <p class="hint" id="coHint" style="margin:12px 0 0">送出後門市會用 LINE 或電話跟你確認取貨與付款，現在不會扣款。</p>
+            ${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">有問題先問官方 LINE</a>`:''}`:`<button class="btn btn-rose btn-block" type="submit">複製訂單</button>
             <a class="btn btn-ghost btn-block" style="margin-top:12px" href="tel:${D.store.phone.replace(/-/g,'')}">打電話訂購 ${esc(D.store.phone)}</a>${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">開啟 LINE 傳給門市</a>`:''}`}
           </div>
         </aside>
@@ -433,16 +436,25 @@
     const k=(f.querySelector('[name=ship]:checked')||{}).value; ss.set('bdm-ship',k);
     const fee=feeFor(k); $('#shipFee').textContent=feeLabel(k); $('#grand').textContent=`$${money(subtotal()+fee)}`;
     $('#addrField').hidden = (k==='pickup'||k==='keep'||k==='cvs'); $('#cvsField').hidden = k!=='cvs';
+    updatePay();
   }
-  document.addEventListener('change',e=>{ if(e.target.name==='ship') updateCheckout();
+  function updatePay(){
+    if(!PAYON()) return;
+    const k=($('[name=ship]:checked')||{}).value, home=(D.shipping[k]||{}).group==='home', st=$('[name=pay][value=store]');
+    if(st){ st.disabled=home; st.closest('.opt').classList.toggle('disabled',home);
+      if(home&&st.checked) $('[name=pay][value=card]').checked=true; }
+    const pay=($('[name=pay]:checked')||{}).value, btn=$('#coSubmit'), hint=$('#coHint');
+    if(btn&&!btn.disabled) btn.textContent=ONLINE(pay)?'前往付款':'送出訂單';
+    if(hint) hint.textContent=ONLINE(pay)?'下一步會到綠界付款頁，付款全程加密，本站不經手卡號。':'送出後門市會用 LINE 或電話跟你確認，現在不會扣款。';
+  }
+  document.addEventListener('change',e=>{ if(e.target.name==='ship') updateCheckout(); if(e.target.name==='pay') updatePay();
     if(e.target.name==='flv'){ const p=byId(CUR.arg); $('#pdPrice').textContent=money(priceOf(p,e.target.value)); const im=$('#pdPic img.photo'), u=FIMG(e.target.value); if(im&&u) im.src=u; } });
   document.addEventListener('submit',e=>{
     if(e.target.id!=='coForm') return; e.preventDefault();
     const tel=$('#f-tel').value.trim(), name=$('#f-name').value.trim();
     if(!name){ $('#f-name').focus(); return toast('請填寫姓名'); }
     if(!/^09\d{8}$/.test(tel)){ $('#f-tel').focus(); return toast('手機格式是 09 開頭共 10 碼'); }
-    if(S.on&&!D.live.pay) return submitOrder(name,tel);
-    if(D.live.pay) return toast('導向付款頁…');
+    if(S.on) return submitOrder(name,tel);
     const k=($('[name=ship]:checked')||{}).value, s=D.shipping[k]||{}, fee=feeFor(k);
     const lines=cartItems().map(({p,q,f,price})=>`・${p.name}${f&&flavorsOf(p).length>1?`（${f.code} ${f.name}）`:''} × ${q}${p.unit||''}　$${money(price*q)}`);
     const txt=['【貝多媽媽 訂單】',...lines,`小計 $${money(subtotal())}`,`取貨：${s.name||''}${s.todo?'（運費請門市確認）':fee?`（運費 $${fee}）`:''}`,`合計 $${money(subtotal()+fee)}`,'',`姓名：${name}`,`電話：${tel}`,
@@ -465,17 +477,37 @@
     if(k==='cvs'&&!$('#f-cvs-store').value.trim()){ $('#f-cvs-store').focus(); return toast('請填取貨的超商門市'); }
     if(k!=='cvs'&&!$('#addrField').hidden&&addr.length<6){ $('#f-addr').focus(); return toast('請填寫完整地址'); }
     if(k==='keep'&&S.loginOn&&!S.auth.get()) return toast('寄餐要先用 LINE 登入，才能查寄放的組數');
-    const btn=$('#coSubmit'); sending=true; if(btn){ btn.disabled=true; btn.textContent='送出中…'; }
+    let btn=$('#coSubmit'); sending=true; if(btn){ btn.disabled=true; btn.textContent='送出中…'; }
     try{
       const r=await S.call('order-create',{method:'POST',body:{
         items:cartItems().map(({p,q,f})=>({product_id:p.id,flavor_code:f?f.code:null,qty:q})),
         sid:SID, ship_method:k,pay_method:($('[name=pay]:checked')||{}).value||'store',
         receiver_name:name,receiver_phone:tel,address:addrOn?addr:'',wish_date:$('#f-date').value||'',note:$('#f-note').value.trim()}});
+      if(r.ecpay){ // 線上付款：購物車等付款成功才清空，顧客在綠界頁放棄時回來東西還在
+        if(btn) btn.textContent='前往付款頁…';
+        const f=document.createElement('form'); f.method='POST'; f.action=r.ecpay.action; f.acceptCharset='UTF-8';
+        Object.entries(r.ecpay.fields).forEach(([n,v])=>{ const i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; f.appendChild(i); });
+        document.body.appendChild(f); f.submit(); btn=null; return; // 按鈕保持停用，避免重複送出
+      }
       const items=cartItems(); cart={}; saveCart();
       ss.set('bdm-last-order',{no:r.order_no,total:r.total,pending:r.ship_fee_pending,ship:(D.shipping[k]||{}).name,items:items.map(({p,q,f})=>`${p.name}${f&&flavorsOf(p).length>1?'・'+f.name:''} × ${q}`)});
       scrollTo(0,0); $('#app').innerHTML=orderDoneHTML();
     }catch(e){ toast(e.message); }
-    finally{ sending=false; if(btn&&document.body.contains(btn)){ btn.disabled=false; btn.textContent='送出訂單'; } }
+    finally{ sending=false; if(btn&&document.body.contains(btn)){ btn.disabled=false; btn.textContent='送出訂單'; updatePay(); } }
+  }
+  // 從綠界回來：付款通知可能比顧客晚幾秒，最多查 6 次
+  async function pollOrder(no,t,n=0){
+    const box=$('#payBox'); if(!box) return;
+    let o; try{ o=await S.call('order-create',{qs:`?order_no=${encodeURIComponent(no)}&view_token=${encodeURIComponent(t)}`}); }
+    catch(e){ box.innerHTML=`<h1>查不到訂單</h1><p style="color:var(--ink-2)">${esc(e.message)}　有問題請打 ${esc(D.store.phone)}。</p><a class="btn btn-ghost" href="./">回首頁</a>`; return; }
+    const memberBtn=S.auth&&S.auth.get()?`<a class="btn btn-ghost btn-block" style="margin-top:12px" href="member/">到會員中心看訂單</a>`:'';
+    if(o.pay_status==='paid'){ cart={}; saveCart();
+      box.innerHTML=`<h1>付款完成 🎉</h1><p style="color:var(--ink-2)">門市備好貨會用 LINE 或電話通知你。</p>
+        <div class="panel done-card"><div class="sum-row"><span>訂單編號</span><b class="num">${esc(o.order_no)}</b></div><div class="sum-row total"><span>已付</span><span class="num">$${money(o.total)}</span></div></div>
+        ${memberBtn}<a class="btn btn-rose btn-block" style="margin-top:12px" href="./">回首頁</a>`; return; }
+    if(n<5) return setTimeout(()=>pollOrder(no,t,n+1),3000);
+    box.innerHTML=`<h1>還沒收到付款結果</h1><p style="color:var(--ink-2)">訂單編號 <b class="num">${esc(o.order_no)}</b>。選 ATM 的話，轉帳後會自動確認，不用再回來。信用卡如果已經扣款，這裡卻一直沒更新，請打 ${esc(D.store.phone)}。</p>
+      ${memberBtn}<a class="btn btn-ghost btn-block" style="margin-top:12px" href="checkout/">回到結帳（重新付款）</a>`;
   }
   function orderDoneHTML(){ const o=ss.get('bdm-last-order',null); if(!o) return '';
     const line=(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?D.store.lineUrl:'';
