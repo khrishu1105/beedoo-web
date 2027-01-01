@@ -33,15 +33,15 @@ window.BDM = {
   // 寄餐活動（40贈8海報）
   keepPromo: { buy: 40, free: 8, freeDelivery: 3, note: '寄餐購買限林口門市' },
 
-  // 換齡二手市集（寄賣）：寄賣人把東西交給門市，門市拍照上架、以門市名義賣出，
-  // 客人像逛一般網店一樣下單（宅配、超商、門市自取），錢由門市收，賣出後再結給寄賣人
+  // 換齡二手市集（寄賣）：賣家線上申請，門市審核後上架，東西先留在賣家家裡；有人下單才送來門市，
+  // 客人像逛一般網店一樣下單（宅配、超商、門市自取），錢由門市收，賣出後再結給賣家
   // 抽成只在後台與寄賣同意書使用，官網不公開（要跟後端 _shared/consign.ts 的 CONSIGN_RATES 一致）
   consign: {
     title: '換齡二手市集',
     nav: '換齡市集',
     rates: { cash: { rate: 25, min: 50, name: '領現金' }, credit: { rate: 15, min: 30, name: '換門市購物金' } },
-    days: 45,          // 寄賣期（後台到期提醒用）
-    maxItems: 60,      // 門市同時最多放幾件（後台顯示用）
+    deliverDays: 3,    // 有人下單後，賣家幾天內送到門市（要跟後端 DELIVER_DAYS 一致）
+    days: 45,          // 刊登期（後台到期提醒用）
     holdHours: 48,     // 門市手動保留時數
     intake: '營業時間（每天 11:30–20:30）',   // 送件時間（要跟後端 _shared/consign.ts 的 INTAKE 一致）
     cats: { feeding: '餵食用品', clothes: '童裝鞋襪', toys: '玩具繪本', outing: '外出用品', other: '其他' },

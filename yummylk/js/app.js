@@ -389,7 +389,7 @@
 
   // 線上付款（綠界）：D.live.pay 正式開；網址帶 ?paytest=1 只在這個分頁開（測試用）
   if(/[?&]paytest=1/.test(location.search)) ss.set('bdm-paytest',true);
-  const PAYON=()=>!!(S.on&&(D.live.pay||ss.get('bdm-paytest',false)));
+  const PAYON=()=>!!(S.on&&coGrp()!=='used'&&(D.live.pay||ss.get('bdm-paytest',false)));
   const PAY_OPTS=()=>PAYON()?[['card','信用卡一次付清','Visa／Master／JCB，在綠界付款頁輸入，本站不經手卡號'],['atm','ATM 轉帳','綠界給你一組專屬帳號，轉帳後自動確認'],['store','到店付款','門市自取、寄餐，來店時再付']]
     :[['store','到店或取貨時付款','門市自取、寄餐在店裡付；外送、宅配由門市跟你確認'],['transfer','轉帳','送出後門市會用 LINE 或電話給你帳號']];
   const ONLINE=k=>k==='card'||k==='atm';
@@ -441,7 +441,7 @@
             <div class="sum-row"><span>運費</span><span class="num" id="shipFee"></span></div>
             <div class="sum-row total"><span>合計</span><span class="num" id="grand"></span></div>
             ${S.on?`<button class="btn btn-rose btn-block" type="submit" id="coSubmit">送出訂單</button>
-            <p class="hint" id="coHint" style="margin:12px 0 0">送出後門市會用 LINE 或電話跟你確認取貨與付款，現在不會扣款。</p>
+            <p class="hint" id="coHint" style="margin:12px 0 0">${g==='used'?`現在不用付款。賣家約 ${D.consign.deliverDays} 天內送到門市，店員檢查過會通知你。`:'送出後門市會用 LINE 或電話跟你確認取貨與付款，現在不會扣款。'}</p>
             ${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">有問題先問官方 LINE</a>`:''}`:`<button class="btn btn-rose btn-block" type="submit">複製訂單</button>
             <a class="btn btn-ghost btn-block" style="margin-top:12px" href="tel:${D.store.phone.replace(/-/g,'')}">打電話訂購 ${esc(D.store.phone)}</a>${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">開啟 LINE 傳給門市</a>`:''}`}
           </div>
@@ -513,7 +513,7 @@
         document.body.appendChild(f); f.submit(); btn=null; return; // 按鈕保持停用，避免重複送出
       }
       const items=inGrp(g); clearGrp(g);
-      ss.set('bdm-last-order',{no:r.order_no,total:r.total,pending:r.ship_fee_pending,ship:(D.shipping[k]||{}).name,items:items.map(({p,q,f})=>`${p.name}${f&&flavorsOf(p).length>1?'・'+f.name:''} × ${q}`)});
+      ss.set('bdm-last-order',{used:g==='used',no:r.order_no,total:r.total,pending:r.ship_fee_pending,ship:(D.shipping[k]||{}).name,items:items.map(({p,q,f})=>`${p.name}${f&&flavorsOf(p).length>1?'・'+f.name:''} × ${q}`)});
       scrollTo(0,0); $('#app').innerHTML=orderDoneHTML();
     }catch(e){ toast(e.message); }
     finally{ sending=false; if(btn&&document.body.contains(btn)){ btn.disabled=false; btn.textContent='送出訂單'; updatePay(); } }
@@ -535,7 +535,7 @@
   function orderDoneHTML(){ const o=ss.get('bdm-last-order',null); if(!o) return '';
     const line=(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?D.store.lineUrl:'';
     return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><h1>訂單送出了</h1>
-      <p style="color:var(--ink-2)">門市會在營業時間（${esc(D.store.hours)}）用 LINE 或電話跟你確認取貨與付款。</p>
+      <p style="color:var(--ink-2)">${o.used?`我們通知賣家了，約 ${D.consign.deliverDays} 天內會送到門市。店員檢查過後，會用 LINE 或電話通知你付款取貨，現在不用付款。`:`門市會在營業時間（${esc(D.store.hours)}）用 LINE 或電話跟你確認取貨與付款。`}</p>
       <div class="panel done-card"><div class="sum-row"><span>訂單編號</span><b class="num">${esc(o.no)}</b></div>
         ${o.items.map(t=>`<div class="sum-row"><span>${esc(t)}</span></div>`).join('')}
         <div class="sum-row"><span>取貨</span><span>${esc(o.ship||'')}</span></div>
