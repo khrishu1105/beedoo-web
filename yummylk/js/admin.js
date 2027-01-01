@@ -47,7 +47,7 @@
     }
     $('#me').innerHTML=`<button class="me-name" data-rename title="改我的稱呼">${esc(st.me.name)}${st.me.role==='owner'?'（老闆）':''} ✎</button><a href="./" style="font-size:13px">官網</a><button data-logout>登出</button>`;
     $('#tabs').hidden=false; $('#staffTab').hidden = st.me.role!=='owner';
-    const h=(location.hash||'').slice(1); if(['orders','products','stats','members','staff'].includes(h)) st.tab=h;
+    const h=(location.hash||'').slice(1); if(['orders','consign','products','stats','members','staff'].includes(h)) st.tab=h;
     show(st.tab);
     poll(); setInterval(poll, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
@@ -73,6 +73,7 @@
       st.counts = await api('?op=counts');
       const n = st.counts.new||0;
       const b=$('#newBadge'); b.hidden=!n; b.textContent=n;
+      const cp=st.counts.consign_pending||0, cb=$('#cBadge'); if(cb){ cb.hidden=!cp; cb.textContent=cp; }
       document.title = n ? `(${n}) 待確認｜門市後台` : '門市後台｜貝多媽媽';
       if(st.lastNew!==null && n>st.lastNew){
         const a=$('#alert'); a.hidden=false; a.textContent=`🛒 有 ${n-st.lastNew} 筆新訂單，點這裡查看`;
@@ -92,6 +93,7 @@
     st.tab=tab; history.replaceState(null,'',location.pathname+'#'+tab);  // 要帶 pathname：頁面有 <base href>，只寫 #tab 會變成官網首頁網址
     $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
     if(tab==='orders') return ordersView();
+    if(tab==='consign') return consignView();
     if(tab==='products') return productsView();
     if(tab==='stats') return statsView();
     if(tab==='members') return membersView();
@@ -138,7 +140,7 @@
     try{ cur=await api('?op=order&no='+encodeURIComponent(no)); renderOrder(); }
     catch(e){ box.innerHTML=`<div class="sh-top"><h2>${esc(no)}</h2><button class="sh-x" data-close>×</button></div><p class="center pad">${esc(e.message)}</p>`; }
   }
-  function closeSheet(){ if(pendingReload) return pendingReload(); const sh=$('#sheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden','true'); document.body.style.overflow=''; cur=null; }
+  function closeSheet(){ if(pendingReload) return pendingReload(); const sh=$('#sheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden','true'); document.body.style.overflow=''; cur=null; CS.open=null; }
   function actions(o){
     const ship=DELIVERY.includes(o.ship_method);
     const A=[];   // [到哪個狀態, 按鈕字, 樣式]
@@ -345,7 +347,201 @@
     if(e.target.id==='mSearch') return membersView($('#mq').value.trim());
     if(e.target.id==='staffForm'){ try{ await post({op:'staff_add',code:$('#sCode').value.trim(),name:$('#sName').value.trim()}); toast('已加入店員'); staffView(); }catch(err){ toast(err.message); } }
   });
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape'&&cur) closeSheet(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape'&&(cur||CS.open)) closeSheet(); });
+
+  /* ───────── 二手寄賣 ─────────
+   * 店員在門市收件：拍照 → 填品名售價、寄賣人手機 → 上架（官網馬上看得到）
+   * 有人 LINE 預約 → 保留；客人來買 → 售出（自動算抽成，寄賣人有綁 LINE 會收到通知）→ 寄賣人來領 → 結算
+   */
+  const CC = D.consign || {cats:{},conds:{},rates:{cash:{rate:25,min:50},credit:{rate:15,min:30}},days:45};
+  const CST = {pending:'待審核',approved:'待送來',rejected:'已婉拒',listed:'上架中',held:'保留中',ordered:'已下單',sold:'已售出・待領',settled:'已結算',returned:'已退回'};
+  const CFILTERS=[['pending','待審核'],['approved','待送來'],['active','寄賣中'],['ordered','已下單'],['held','保留中'],['sold','待領款'],['expired','已到期'],['settled','已結算'],['returned','已退回']];
+  const CS = { filter:'active', q:'', items:[], counts:{}, today:'', open:null, photos:[], busy:false };
+  const cphoto = p => `${S.url}/storage/v1/object/public/consign/${p}`;
+  const cfee = (price,payout) => { const r=CC.rates[payout]; const fee=Math.min(price,Math.max(r.min,Math.round(price*r.rate/100))); return {fee, get:price-fee}; };
+
+  function consignView(){
+    main.innerHTML=`<div class="row" style="margin-bottom:10px"><button class="b b-main" data-cnew>＋ 收件上架</button><a class="b b-soft" href="secondhand/" target="_blank" rel="noopener">看官網頁面</a></div>
+      <div class="chips" id="cchips"></div>
+      <form class="search" id="cSearch"><input id="cq" type="search" placeholder="搜尋編號 U0012、品名、寄賣人或手機" value="${esc(CS.q)}"><button class="b b-soft b-sm">搜尋</button></form>
+      <div id="clist"><p class="muted center pad">載入中…</p></div>`;
+    loadConsign();
+  }
+  function renderCChips(){
+    const c=$('#cchips'); if(!c) return; const n=CS.counts||{};
+    const v={pending:n.pending||0,approved:n.approved||0,active:(n.listed||0)+(n.held||0)+(n.ordered||0),ordered:n.ordered||0,held:n.held||0,sold:n.sold||0,expired:n.expired||0};
+    c.innerHTML=CFILTERS.map(([k,t])=>`<button data-cfilter="${k}" class="${CS.filter===k&&!CS.q?'on':''}${k==='pending'&&v[k]?' hot':''}">${t}${v[k]?`<b>${v[k]}</b>`:''}</button>`).join('');
+  }
+  async function loadConsign(){
+    const box=$('#clist'); if(!box) return;
+    const qs=new URLSearchParams({op:'consign'}); if(CS.q) qs.set('q',CS.q); else qs.set('status',CS.filter);
+    try{ const r=await api('?'+qs); CS.items=r.items; CS.counts=r.counts; CS.today=r.today; renderCChips();
+      const cap=CC.maxItems&&((r.counts.listed||0)+(r.counts.held||0)+(r.counts.ordered||0));
+      box.innerHTML=(CS.filter==='active'&&!CS.q&&cap?`<p class="muted" style="font-size:14px;margin:0 0 8px">門市寄賣中 ${cap} 件／上限 ${CC.maxItems} 件</p>`:'')
+        +(r.items.length?r.items.map(ccardHTML).join(''):`<p class="muted center pad">${CS.q?'找不到符合的寄賣品':'這裡沒有寄賣品'}</p>`);
+    }catch(e){ box.innerHTML=`<p class="center pad">${esc(e.message)}</p>`; }
+  }
+  function ccardHTML(it){
+    const exp=['listed','held'].includes(it.status)&&it.expires_on<CS.today;
+    return `<button class="oc cc" data-citem="${it.id}">
+      ${it.photos&&it.photos[0]?`<img src="${esc(cphoto(it.photos[0]))}" alt="" loading="lazy">`:'<span class="cc-noimg"></span>'}
+      <span class="cc-b"><span class="oc-h"><span class="tag cst-${it.status}">${CST[it.status]}</span>${exp?'<span class="tag unpaid">已到期</span>':''}<span class="who">${esc(it.name)}</span></span>
+      <span class="oc-m"><span>${esc(it.code)}</span><span class="num">$${money(it.sold_price??it.price)}</span><span>${esc(it.consignor_name)}・${esc(tel(it.consignor_phone))}</span>${['listed','held'].includes(it.status)?`<span>到期 ${esc(it.expires_on.slice(5).replace('-','/'))}</span>`:''}${it.status==='sold'?`<span><b>應付 $${money(it.payout_amount)}</b>（${it.payout==='cash'?'現金':'購物金'}）</span>`:''}</span>
+      ${it.status==='pending'?`<span class="oc-n">官網申請，看照片決定要不要收</span>`:''}${it.status==='approved'?`<span class="oc-n">已通知寄賣人送來，東西到了按「收到東西，上架」</span>`:''}
+      ${it.status==='held'&&it.held_note?`<span class="oc-n">保留給：${esc(it.held_note)}</span>`:''}${it.status==='ordered'?`<span class="oc-n">訂單 ${esc(it.order_no||'')}，出貨完成後自動變售出</span>`:''}</span></button>`;
+  }
+
+  async function openConsign(id){
+    const sh=$('#sheet'), box=$('#sheetIn'); sh.classList.add('on'); sh.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
+    box.innerHTML=`<div class="sh-top"><h2>寄賣品</h2><button class="sh-x" data-close aria-label="關閉">×</button></div><p class="muted center pad">載入中…</p>`;
+    try{ CS.open=await api('?op=consign_item&id='+id); renderConsign(); }
+    catch(e){ box.innerHTML=`<div class="sh-top"><h2>寄賣品</h2><button class="sh-x" data-close>×</button></div><p class="center pad">${esc(e.message)}</p>`; }
+  }
+  function renderConsign(){
+    const it=CS.open, box=$('#sheetIn'), s=it.status;
+    const exp=['listed','held'].includes(s)&&it.expires_on<it.today;
+    const f=cfee(it.price,it.payout);
+    const A=[];
+    if(s==='pending') A.push(['approved','通過，請他送來','b-ok'],['rejected','婉拒','b-soft']);
+    if(s==='approved') A.push(['listed','收到東西，上架','b-ok'],['rejected','沒送來／不收了','b-soft']);
+    if(s==='rejected') A.push(['approved','改成通過','b-soft']);
+    if(s==='listed') A.push(['sold','客人買走了','b-ok'],['held','有人預約，先保留','b-soft']);
+    if(s==='held') A.push(['sold','客人買走了','b-ok'],['listed','取消保留','b-soft']);
+    if(s==='sold') A.push(['settled',`寄賣人已領 $${money(it.payout_amount)}`,'b-main'],['listed','取消售出','b-soft']);
+    if(s==='returned') A.push(['listed','重新上架','b-soft']);
+    const orderBox = s==='ordered'?`<div class="sec"><h3>官網訂單</h3><p style="margin:0 0 8px">有人在官網下單了。訂單改成「完成」時，這件會自動變成已售出並通知寄賣人；訂單取消會自動重新上架。</p><button class="b b-main b-block" data-order="${esc(it.order_no||'')}">打開訂單 ${esc(it.order_no||'')}</button></div>`:'';
+    box.innerHTML=`<div class="sh-top"><h2>${esc(it.code)} <span class="tag cst-${s}">${CST[s]}</span>${exp?' <span class="tag unpaid">已到期</span>':''}</h2><button class="sh-x" data-close aria-label="關閉">×</button></div>
+      ${A.length?`<div class="sec"><div class="row">${A.map(([to,t,c])=>`<button class="b ${c}" data-cto="${to}">${t}</button>`).join('')}</div>
+        ${s==='listed'||s==='held'?`<div class="kv" style="margin-top:8px"><span>成交價（有議價再改）</span><span class="price-in">$<input id="cSoldPrice" type="number" inputmode="numeric" min="0" max="50000" value="${it.price}"></span></div>`:''}</div>`:''}
+      ${orderBox}
+      ${s==='pending'||s==='approved'?`<div class="sec"><p class="muted" style="margin:0;font-size:14px">${s==='pending'?'通過或婉拒都會用 LINE 通知申請人。價格想調整，先按下面「修改內容」改好再通過。':'上架前核對實品跟照片一樣；要改售價、結算方式（購物金或現金）先按「修改內容」。'}</p></div>`:''}
+      ${it.review_note&&['pending','approved','rejected'].includes(s)?`<div class="sec"><div class="kv"><span>給申請人的留言</span><span>${esc(it.review_note)}</span></div></div>`:''}
+      <div class="sec"><div class="cph">${(it.photos||[]).map(p=>`<a href="${esc(cphoto(p))}" target="_blank" rel="noopener"><img src="${esc(cphoto(p))}" alt=""></a>`).join('')}</div>
+        <div class="big" style="margin-top:8px">${esc(it.name)}</div>
+        <div class="kv"><span>${s==='pending'||s==='approved'?'寄賣人想賣':'售價'}</span><b class="num">$${money(it.price)}</b></div>
+        ${it.orig_price?`<div class="kv"><span>原價</span><span class="num">$${money(it.orig_price)}</span></div>`:''}
+        <div class="kv"><span>類別・狀況</span><span>${esc(CC.cats[it.category]||it.category)}・${esc(CC.conds[it.condition]||it.condition)}</span></div>
+        ${it.age_band?`<div class="kv"><span>適用年齡</span><span>${esc((CC.ages||{})[it.age_band]||it.age_band)}</span></div>`:''}
+        ${it.age_range?`<div class="kv"><span>適用</span><span>${esc(it.age_range)}</span></div>`:''}
+        ${it.descr?`<div class="oc-n" style="background:#F7F2F0;color:var(--ink-2)">${esc(it.descr)}</div>`:''}
+        ${s!=='settled'?`<div class="row" style="margin-top:10px"><button class="b b-soft b-sm" data-cedit>修改內容</button></div>`:''}</div>
+      <div class="sec"><h3>寄賣人</h3><div class="big">${esc(it.consignor_name)}</div>
+        <div class="row" style="margin:8px 0"><a class="b b-soft b-sm" href="tel:${esc(it.consignor_phone)}">📞 ${esc(tel(it.consignor_phone))}</a><button class="b b-soft b-sm" data-copy-c="${esc(it.consignor_phone)}">複製手機</button></div>
+        <div class="kv"><span>LINE 通知</span><span>${it.has_line?`有綁定${it.line_name?'（'+esc(it.line_name)+'）':''}，賣出會自動通知`:'<span class="muted">沒有綁定，賣出要打電話通知</span>'}</span></div>
+        <div class="kv"><span>結算方式</span><b>${it.payout==='cash'?`領現金（抽 ${CC.rates.cash.rate}%）`:`換購物金（抽 ${CC.rates.credit.rate}%）`}</b></div>
+        ${it.sold_price!=null?`<div class="kv"><span>成交價</span><span class="num">$${money(it.sold_price)}</span></div><div class="kv"><span>手續費</span><span class="num">$${money(it.fee)}</span></div><div class="kv total"><span>給寄賣人</span><b class="num">$${money(it.payout_amount)}</b></div>`
+          :`<div class="kv"><span>照售價賣出可拿</span><span class="num">$${money(f.get)}（手續費 $${money(f.fee)}）</span></div>`}
+        <div class="kv"><span>收件日</span><span>${esc(it.received_on)}</span></div>
+        <div class="kv"><span>寄賣到期</span><span>${esc(it.expires_on)}</span></div>
+        ${it.held_until&&s==='held'?`<div class="kv"><span>保留到</span><span>${new Date(it.held_until).toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${it.held_note?'・'+esc(it.held_note):''}</span></div>`:''}
+        ${it.admin_note?`<div class="oc-n">門市備註：${esc(it.admin_note)}</div>`:''}</div>
+      ${['listed','held'].includes(s)?`<div class="sec"><button class="b b-danger b-block" data-cto="returned">寄賣人取回（下架）</button></div>`:''}
+      <div class="sec"><h3>紀錄</h3>${(it.consign_events||[]).sort((a,b)=>a.created_at<b.created_at?1:-1).map(e=>`<div class="log"><b>${esc(e.actor_name||'')}</b> ${esc(e.action)}${e.note?'：'+esc(e.note):''}<br><span class="muted">${new Date(e.created_at).toLocaleString('zh-TW',{hour12:false})}</span></div>`).join('')||'<p class="muted">沒有紀錄</p>'}</div>`;
+  }
+  async function consignStatus(to){
+    const it=CS.open; const body={op:'consign_status',id:it.id,to};
+    if(to==='approved'){ const n=prompt('要給申請人的留言？（選填，例如：價格建議 600、記得帶配件。直接按確定就好）',''); if(n===null) return; body.note=n.trim(); }
+    if(to==='rejected'){ const n=prompt(it.status==='approved'?'原因？（選填，例如：超過兩週沒送來）':'婉拒原因？（會用 LINE 告訴申請人，例如：這類商品目前太多、安全座椅不收）',''); if(n===null) return; body.note=n.trim(); }
+    if(to==='listed'&&it.status==='approved'&&!confirm(`寄賣人已經把「${it.name}」送來，核對過了？\n上架後官網馬上看得到，寄賣期 ${CC.days} 天從今天算。`)) return;
+    if(to==='held'){ const n=prompt(`保留給誰？（例如：王小姐 0912…，預設保留 ${CC.holdHours||48} 小時）`,''); if(n===null) return; body.note=n.trim(); body.hours=CC.holdHours||48; }
+    if(to==='sold'){ const v=($('#cSoldPrice')||{}).value; const p=v===undefined||v===''?it.price:Number(v);
+      if(!Number.isInteger(p)||p<0) return toast('成交價請填整數'); const f=cfee(p,it.payout);
+      if(!confirm(`確認賣出「${it.name}」？\n成交 $${money(p)}，手續費 $${money(f.fee)}\n寄賣人可${it.payout==='cash'?'領現金':'換購物金'} $${money(f.get)}${it.has_line?'\n\n會用 LINE 通知寄賣人':''}`)) return; body.price=p; }
+    if(to==='settled'&&!confirm(`寄賣人已經領走 $${money(it.payout_amount)}（${it.payout==='cash'?'現金':'購物金'}）？`)) return;
+    if(to==='returned'){ if(!confirm('寄賣人已經把東西取回？官網會下架。')) return; }
+    if(to==='listed'&&it.status==='sold'&&!confirm('取消售出，改回上架中？')) return;
+    try{ const r=await post(body);
+      toast(to==='approved'||to==='rejected'?(r.pushed?`已${to==='approved'?'通過':'婉拒'}，已用 LINE 通知`:`已${to==='approved'?'通過':'婉拒'}，LINE 沒傳成功，請打電話通知`):to==='sold'?(r.pushed?'已售出，已用 LINE 通知寄賣人':it.has_line?'已售出，但 LINE 沒傳成功，請打電話通知':'已售出，請打電話通知寄賣人'):`已改成「${CST[to]}」`);
+      await openConsign(it.id); loadConsign(); }
+    catch(e){ toast(e.message); }
+  }
+
+  /* 收件上架／修改 */
+  function consignForm(it){
+    it=it||null; CS.photos=it?(it.photos||[]).map(p=>({path:p})):[];
+    const sh=$('#sheet'), box=$('#sheetIn'); sh.classList.add('on'); sh.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
+    CS.open=it||{new:true};
+    const v=k=>esc(it&&it[k]!=null?it[k]:'');
+    const sel=(id,obj,val)=>`<select class="in" id="${id}">${val?'':'<option value="">請選擇</option>'}${Object.entries(obj).map(([k,t])=>`<option value="${k}"${val===k?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+    box.innerHTML=`<div class="sh-top"><h2>${it?esc(it.code)+' 修改':'收件上架'}</h2><button class="sh-x" data-close aria-label="關閉">×</button></div>
+      <form id="cForm">
+      <div class="sec"><h3>照片（第一張是封面，最多 6 張）</h3><div class="cph edit" id="cPh"></div>
+        <label class="b b-soft b-block" style="margin-top:8px">📷 拍照或選照片<input type="file" id="cFile" accept="image/*" multiple hidden></label>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">瑕疵也要拍。不要拍到小孩的臉、門牌。</p></div>
+      <div class="sec"><h3>商品</h3>
+        <div class="fld"><label for="cName">品名</label><input class="in" id="cName" maxlength="40" placeholder="例如：副食品調理機 九成新" value="${v('name')}" required></div>
+        <div class="fld2"><div class="fld"><label for="cCat">類別</label>${sel('cCat',CC.cats,it&&it.category)}</div><div class="fld"><label for="cCond">狀況</label>${sel('cCond',CC.conds,it&&it.condition)}</div></div>
+        <div class="fld2"><div class="fld"><label for="cPrice">售價</label><input class="in" id="cPrice" type="number" inputmode="numeric" min="50" max="50000" value="${v('price')}" required></div><div class="fld"><label for="cOrig">原價（選填）</label><input class="in" id="cOrig" type="number" inputmode="numeric" min="1" value="${v('orig_price')}"></div></div>
+        <div class="fld2"><div class="fld"><label for="cBand">寶寶年齡</label>${sel('cBand',CC.ages||{},it&&it.age_band)}</div><div class="fld"><label for="cAge">尺寸・補充（選填）</label><input class="in" id="cAge" maxlength="20" placeholder="例如：90 公分、15 公斤內" value="${v('age_range')}"></div></div>
+        <div class="fld"><label for="cDesc">說明・瑕疵</label><textarea id="cDesc" maxlength="400" placeholder="配件、使用多久、哪裡有小刮痕…">${v('descr')}</textarea></div></div>
+      <div class="sec"><h3>寄賣人</h3>
+        <div class="fld2"><div class="fld"><label for="cCname">姓名</label><input class="in" id="cCname" maxlength="20" value="${v('consignor_name')}" required></div><div class="fld"><label for="cPhone">手機</label><input class="in" id="cPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" value="${v('consignor_phone')}" required></div></div>
+        <div class="fld"><label>賣出後</label><div class="row">
+          <label class="radio"><input type="radio" name="cPay" value="credit"${!it||it.payout==='credit'?' checked':''}> 換購物金（抽 ${CC.rates.credit.rate}%）</label>
+          <label class="radio"><input type="radio" name="cPay" value="cash"${it&&it.payout==='cash'?' checked':''}> 領現金（抽 ${CC.rates.cash.rate}%）</label></div></div>
+        <p class="muted" id="cCalc" style="font-size:13.5px;margin:4px 0 0"></p>
+        <div class="fld"><label for="cNote">門市備註（客人看不到）</label><input class="in" id="cNote" maxlength="300" placeholder="例如：放在 A 層架、有附說明書" value="${v('admin_note')}"></div>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">手機跟官網 LINE 會員一樣的話，賣出時會自動用 LINE 通知。寄賣期 ${CC.days} 天。</p></div>
+      <div class="sec"><button class="b b-main b-block" id="cSave">${it?'儲存修改':'上架'}</button></div>
+      </form>`;
+    renderCPhotos(); calcC();
+  }
+  function renderCPhotos(){
+    const el=$('#cPh'); if(!el) return;
+    el.innerHTML=CS.photos.map((p,i)=>`<span class="cph-i"><img src="${esc(p.blob?p.url:cphoto(p.path))}" alt="">${i?`<button type="button" data-cfirst="${i}" title="設成封面">★</button>`:'<em>封面</em>'}<button type="button" class="x" data-cdel="${i}" aria-label="刪除">×</button></span>`).join('')||'<p class="muted" style="margin:0">還沒有照片</p>';
+  }
+  function calcC(){ const el=$('#cCalc'); if(!el) return; const p=Number($('#cPrice').value); const pay=($('input[name=cPay]:checked')||{}).value||'credit';
+    el.textContent=Number.isInteger(p)&&p>=50?`照售價賣出：手續費 $${money(cfee(p,pay).fee)}，寄賣人可${pay==='cash'?'領現金':'換購物金'} $${money(cfee(p,pay).get)}`:''; }
+  // 縮圖：長邊 1280、JPEG，手機原圖動輒 5MB，上傳前先壓小
+  function shrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{ const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>b?res(b):rej(new Error('照片處理失敗')),'image/jpeg',.82); };
+    im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('這張照片讀不到，請換一張（iPhone 請用「最相容」格式）')); }; im.src=u; }); }
+  async function uploadPhoto(blob){
+    const r=await post({op:'consign_upload',type:'image/jpeg'});
+    const res=await fetch(r.url,{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:blob});
+    if(!res.ok) throw new Error('照片上傳失敗，請再試一次');
+    return r.path;
+  }
+  async function saveConsign(){
+    if(CS.busy) return; const btn=$('#cSave');
+    const it=CS.open&&!CS.open.new?CS.open:null;
+    const body={op:'consign_save',id:it?it.id:null,name:$('#cName').value.trim(),category:$('#cCat').value,condition:$('#cCond').value,
+      price:Number($('#cPrice').value),age_band:$('#cBand').value,orig_price:$('#cOrig').value.trim()===''?null:Number($('#cOrig').value),age_range:$('#cAge').value.trim(),descr:$('#cDesc').value.trim(),
+      consignor_name:$('#cCname').value.trim(),consignor_phone:$('#cPhone').value.trim(),payout:($('input[name=cPay]:checked')||{}).value,admin_note:$('#cNote').value.trim()};
+    if(!CS.photos.length) return toast('至少拍一張照片');
+    if(!body.category) return toast('請選類別'); if(!body.condition) return toast('請選狀況');
+    if(!/^09\d{8}$/.test(body.consignor_phone)) return toast('寄賣人手機是 09 開頭共 10 碼');
+    CS.busy=true; btn.disabled=true;
+    try{
+      for(let i=0;i<CS.photos.length;i++){ const p=CS.photos[i]; if(p.blob){ btn.textContent=`上傳照片 ${i+1}/${CS.photos.length}…`; p.path=await uploadPhoto(p.blob); URL.revokeObjectURL(p.url); delete p.blob; } }
+      btn.textContent='儲存中…'; body.photos=CS.photos.map(p=>p.path);
+      const r=await post(body);
+      toast(it?'已儲存':`已上架 ${r.code}${r.has_line?'（寄賣人有綁 LINE）':''}`);
+      CS.busy=false; await openConsign(r.id); loadConsign();
+    }catch(e){ toast(e.message); btn.disabled=false; btn.textContent=it?'儲存修改':'上架'; CS.busy=false; }
+  }
+  document.addEventListener('click', e=>{
+    const t=e.target.closest('[data-cnew],[data-cfilter],[data-citem],[data-cto],[data-cedit],[data-cdel],[data-cfirst],[data-copy-c]'); if(!t) return;
+    if(t.hasAttribute('data-cnew')) return consignForm();
+    if(t.dataset.cfilter){ CS.filter=t.dataset.cfilter; CS.q=''; const q=$('#cq'); if(q) q.value=''; renderCChips(); return loadConsign(); }
+    if(t.dataset.citem) return openConsign(t.dataset.citem);
+    if(t.dataset.cto) return consignStatus(t.dataset.cto);
+    if(t.hasAttribute('data-cedit')) return consignForm(CS.open);
+    if(t.dataset.cdel){ const [p]=CS.photos.splice(+t.dataset.cdel,1); if(p&&p.blob) URL.revokeObjectURL(p.url); return renderCPhotos(); }
+    if(t.dataset.cfirst){ const [p]=CS.photos.splice(+t.dataset.cfirst,1); CS.photos.unshift(p); return renderCPhotos(); }
+    if(t.dataset.copyC) return copy(t.dataset.copyC,'已複製手機');
+  });
+  document.addEventListener('change', async e=>{
+    if(e.target.id==='cFile'){ const fs=[...e.target.files]; e.target.value='';
+      for(const f of fs){ if(CS.photos.length>=6){ toast('最多 6 張'); break; } try{ const b=await shrink(f); CS.photos.push({blob:b,url:URL.createObjectURL(b)}); renderCPhotos(); }catch(err){ toast(err.message); } } }
+    if(e.target.name==='cPay') calcC();
+  });
+  document.addEventListener('input', e=>{ if(e.target.id==='cPrice') calcC(); });
+  document.addEventListener('submit', e=>{
+    if(e.target.id==='cForm'){ e.preventDefault(); saveConsign(); }
+    if(e.target.id==='cSearch'){ e.preventDefault(); CS.q=$('#cq').value.trim(); renderCChips(); loadConsign(); }
+  });
 
   boot();
 })();

@@ -132,3 +132,32 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:14px;padding:6px 0}
 .cartc-h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.cartc-i{font-size:14px;color:var(--ink-2);margin-top:4px}
 .tbl{font-size:14px}.tr{display:grid;grid-template-columns:minmax(0,1fr) 64px 52px 72px;gap:8px;padding:8px 4px;border-bottom:1px dashed var(--line);align-items:center}
 .tr span:not(:first-child){text-align:right}.tr.th{font-weight:700;color:var(--ink-3);font-size:13px}.tr.warn{background:var(--butter-l);border-radius:8px}
+
+/* 二手寄賣 */
+.cc{display:flex;gap:12px;align-items:flex-start}
+.cc>img,.cc-noimg{width:68px;height:68px;border-radius:12px;object-fit:cover;flex:none;background:#F3ECEA}
+.cc-b{flex:1;min-width:0;display:block}
+.cc .oc-h .who{font-size:16px}
+.cst-listed{background:var(--mint-l);color:#2F7A4E}
+.cst-held{background:var(--butter-l);color:#8A6210}
+.cst-sold{background:var(--rose);color:#fff}
+.cst-settled,.cst-returned{background:#EEE7E6;color:var(--ink-2)}
+.cph{display:flex;gap:8px;overflow-x:auto}
+.cph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
+.cph.edit{flex-wrap:wrap}
+.cph-i{position:relative}
+.cph-i em,.cph-i button{position:absolute;font-style:normal;font-size:12px;border:0;border-radius:999px;background:rgba(255,255,255,.92);padding:2px 8px;font-weight:700}
+.cph-i em{left:4px;bottom:4px;background:var(--rose);color:#fff}
+.cph-i button{left:4px;bottom:4px}
+.cph-i button.x{left:auto;right:4px;top:4px;bottom:auto;width:26px;height:26px;padding:0;font-size:16px}
+.fld{margin-bottom:10px}
+.fld>label{display:block;font-size:14px;font-weight:700;color:var(--ink-2);margin-bottom:4px}
+.fld2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select.in{appearance:auto;height:46px}
+.radio{display:flex;align-items:center;gap:8px;flex:1 1 200px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-size:15px}
+.radio input{width:18px;height:18px;accent-color:var(--rose)}
+.sec .oc-n{white-space:pre-line}
+.cst-pending{background:var(--butter-l);color:#8A6210}
+.cst-approved{background:var(--mint-l);color:#2F7A4E;outline:1.5px dashed #7DBF95}
+.cst-rejected{background:#EEE7E6;color:var(--ink-3)}
+.chips button.hot:not(.on){border-color:var(--rose);color:var(--rose-d)}

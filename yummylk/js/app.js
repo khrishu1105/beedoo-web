@@ -23,14 +23,22 @@
   /* ───────── 購物車 ───────── */
   let cart = store.get('bdm-cart', {});
   const cartItems = () => Object.entries(cart).map(([key,q])=>{ const [id,code]=key.split('|'); const p=byId(id); return p&&{key,p,q,f:code?flavorOf(p,code):null,price:priceOf(p,code)}; }).filter(Boolean);
-  const subtotal = () => cartItems().reduce((s,x)=>s+x.price*x.q,0);
-  const hasFrozen = () => cartItems().some(x=>x.p.temp==='frozen');
+  /* 換齡二手市集和門市商品分開結帳：購物車同一個，結帳一次只處理一組（網址 checkout/?g=used），運費與免運各算各的；後端也會擋混單 */
+  const GRP = { shop:'門市商品', used:'換齡二手市集' };
+  const grpOf = x => x.p.used?'used':'shop';
+  const inGrp = g => cartItems().filter(x=>grpOf(x)===g);
+  const coGrp = () => { const q=new URLSearchParams(location.search).get('g')==='used'?'used':'shop'; return inGrp(q).length?q:(q==='used'?'shop':'used'); };
+  const subtotal = (g=coGrp()) => inGrp(g).reduce((s,x)=>s+x.price*x.q,0);
+  const hasFrozen = (g=coGrp()) => inGrp(g).some(x=>x.p.temp==='frozen');
+  const coHref = g => g==='used'?'checkout/?g=used':'checkout/';
+  // 只清掉結完帳的那一組
+  function clearGrp(g){ Object.keys(cart).forEach(k=>{ if(/^U\d+$/.test(k.split('|')[0])===(g==='used')) delete cart[k]; }); if(g==='used'){ try{ localStorage.removeItem('bdm-used'); }catch(e){} } saveCart(); }
   /* 購物車數據（隱私權政策 /privacy/）：匿名代號＋加入／移除／進結帳；有登入的會員另外同步整份購物車 */
   const SID = (()=>{ let v=store.get('bdm-sid',''); if(!/^[0-9a-f]{32}$/.test(v)){ const b=new Uint8Array(16); crypto.getRandomValues(b); v=[...b].map(x=>x.toString(16).padStart(2,'0')).join(''); store.set('bdm-sid',v); } return v; })();
   let tq=[], tCart=false, tTimer=null;
   function track(ev){ if(!S.on) return; if(ev) tq.push(ev); clearTimeout(tTimer); tTimer=setTimeout(flushTrack,1500); }
   function flushTrack(){ if(!S.on||(!tq.length&&!tCart)) return; const a=S.auth.get();
-    const body={sid:SID, events:tq.splice(0,30)}; if(tCart&&a){ body.cart=Object.entries(cart).map(([k,q])=>{ const [p,f]=k.split('|'); return {p,f:f||null,q}; }); } tCart=false;
+    const body={sid:SID, events:tq.splice(0,30)}; if(tCart&&a){ body.cart=Object.entries(cart).filter(([k])=>!/^U\d+$/.test(k)).map(([k,q])=>{ const [p,f]=k.split('|'); return {p,f:f||null,q}; }); } tCart=false;
     try{ fetch(`${S.url}/functions/v1/track`,{method:'POST',keepalive:true,headers:Object.assign({'Content-Type':'application/json'},a?{Authorization:'Bearer '+a.token}:{}),body:JSON.stringify(body)}).catch(()=>{}); }catch(e){}
     if(tq.length) track(); }
   addEventListener('pagehide',flushTrack);
@@ -43,35 +51,40 @@
     renderDrawer();
     if(typeof updateListQty==='function') updateListQty();
   }
-  function add(id,q=1,code){ const p=byId(id); const fs=flavorsOf(p); if(!code&&fs.length===1) code=fs[0].code; if(soldOut(p,code)) return toast('這個品項目前售完'); const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; saveCart(true); track({k:'add',p:id,f:code||null,q}); cartChanged(); toast(`已加入購物車：${p.name}${code&&fs.length>1?'・'+flavorOf(p,code).name:''}`); }
+  function add(id,q=1,code){ const p=byId(id); const fs=flavorsOf(p); if(!code&&fs.length===1) code=fs[0].code; if(soldOut(p,code)) return toast(p&&p.used?'這件二手已經被預訂了':'這個品項目前售完'); const key=code?`${id}|${code}`:id;
+    if(p.used){ if(cart[key]) return toast('這件已經在購物車了（二手只有一件）'); cart[key]=1; saveCart(true); cartChanged(); toast(`已加入購物車：${p.name}`); return; }
+    cart[key]=(cart[key]||0)+q; saveCart(true); track({k:'add',p:id,f:code||null,q}); cartChanged(); toast(`已加入購物車：${p.name}${code&&fs.length>1?'・'+flavorOf(p,code).name:''}`); }
   // 一次加多項（一週菜單用）：items = [[商品id, 數量, 口味代碼], ...]
   function addMany(items){ let n=0; items.forEach(([id,q,code])=>{ const p=byId(id); if(!p||q<=0||p.todo||soldOut(p,code)) return; const key=code?`${id}|${code}`:id; cart[key]=(cart[key]||0)+q; n+=q; track({k:'add',p:id,f:code||null,q}); }); if(!n) return; saveCart(true); cartChanged(); toast(`已把這週份量加入購物車，共 ${n} 組`); }
-  function setQty(id,q){ const was=cart[id]||0, d=Math.max(q,0)-was, [pid,fc]=id.split('|'); if(q<=0) delete cart[id]; else cart[id]=q; saveCart();
+  function setQty(id,q){ const was=cart[id]||0, [pid,fc]=id.split('|'), used=/^U\d+$/.test(pid); if(used) q=Math.min(q,1); const d=Math.max(q,0)-was; if(q<=0) delete cart[id]; else cart[id]=q; saveCart();
+    if(used){ if(d) cartChanged(); return; }
     if(d) { track({k:d>0?'add':'remove',p:pid,f:fc||null,q:Math.abs(d)}); cartChanged(); } }
 
   function renderDrawer(){
-    const items=cartItems(), sub=subtotal(), el=$('#drawerBody'), ft=$('#drawerFoot');
+    const items=cartItems(), el=$('#drawerBody'), ft=$('#drawerFoot');
     if(!items.length){
       el.innerHTML=`<div class="empty"><div style="width:110px;margin:0 auto 12px">${LOGO_MARK}</div><p>購物車還是空的</p><a class="btn btn-rose btn-sm" href="shop/meal/" data-close>打開訂購單</a></div>`;
       ft.hidden=true; return;
     }
-    ft.hidden=false;
-    el.innerHTML=items.map(({key,p,q,f,price})=>`
+    const line=({key,p,q,f,price})=>`
       <div class="ci">
         <div class="thumb" style="background:${ARTBG(p.cat)}">${(f&&FIMG(f.code))||p.img?`<img class="photo${p.imgFull||(f&&FIMG(f.code))?' full':''}" src="${esc((f&&FIMG(f.code))||p.img)}" alt="" loading="lazy">`:ART(p.art)}</div>
-        <div><h4>${esc(p.name)}${f&&flavorsOf(p).length>1?`<br><span style="font-weight:500;color:var(--ink-2)">${esc(f.code)} ${esc(f.name)}</span>`:''}</h4><small>${esc(p.spec)}・${p.temp==='frozen'?'冷凍':'常溫'}</small>
-          <div class="mini"><button data-q="${esc(key)}" data-d="-1" aria-label="減少">−</button><span class="num">${q}</span><button data-q="${esc(key)}" data-d="1" aria-label="增加">+</button><small>${esc(p.unit||'')}</small></div></div>
+        <div><h4>${esc(p.name)}${f&&flavorsOf(p).length>1?`<br><span style="font-weight:500;color:var(--ink-2)">${esc(f.code)} ${esc(f.name)}</span>`:''}</h4><small>${esc(p.spec)}${p.used?'':`・${p.temp==='frozen'?'冷凍':'常溫'}`}</small>
+          ${p.used?`<div class="mini used">${p.soldOut?'<b style="color:var(--rose-d)">已被別人買走，請移除</b>':'二手只有 1 件'}</div>`:`<div class="mini"><button data-q="${esc(key)}" data-d="-1" aria-label="減少">−</button><span class="num">${q}</span><button data-q="${esc(key)}" data-d="1" aria-label="增加">+</button><small>${esc(p.unit||'')}</small></div>`}</div>
         <div><div class="p">$${money(price*q)}</div><button class="rm" data-rm="${esc(key)}">移除</button></div>
-      </div>`).join('');
-    // 免運進度：冷凍以冷凍門檻、否則以常溫門檻
-    const rule = hasFrozen()? D.shipping.frozen : D.shipping.ambient;
-    const left = Math.max(0, (rule.freeOver||0) - sub), pct=rule.freeOver?Math.min(100, sub/rule.freeOver*100):0;
-    ft.innerHTML=`
-      ${rule.todo||!rule.freeOver?`<div class="progress">門市自取免運；宅配、超商運費由門市確認</div>`:`<div class="progress">${left>0?`${esc(rule.name)}再買 <b class="num">$${money(left)}</b> 就免運`:`已達 ${esc(rule.name)} 免運門檻`}
+      </div>`;
+    // 免運進度：冷凍以冷凍門檻、否則以常溫門檻（每一組各算各的）
+    const foot=(g,btn)=>{ const sub=subtotal(g), rule = hasFrozen(g)? D.shipping.frozen : D.shipping.ambient;
+      const left = Math.max(0, (rule.freeOver||0) - sub), pct=rule.freeOver?Math.min(100, sub/rule.freeOver*100):0;
+      return `${rule.todo||!rule.freeOver?`<div class="progress">門市自取免運；宅配、超商運費由門市確認</div>`:`<div class="progress">${left>0?`${esc(rule.name)}再買 <b class="num">$${money(left)}</b> 就免運`:`已達 ${esc(rule.name)} 免運門檻`}
         <div class="bar"><i style="width:${pct}%"></i></div></div>`}
       <div class="sum-row"><span>小計</span><span class="num">$${money(sub)}</span></div>
       <div class="sum-row"><span>運費</span><span>結帳時依取貨方式計算</span></div>
-      <a class="btn btn-rose btn-block" href="checkout/" data-close>前往結帳</a>`;
+      <a class="btn btn-rose btn-block" href="${coHref(g)}" data-close>${btn}</a>`; };
+    const gs=Object.keys(GRP).filter(g=>inGrp(g).length);
+    if(gs.length===1){ el.innerHTML=items.map(line).join(''); ft.hidden=false; ft.innerHTML=foot(gs[0],'前往結帳'); return; }
+    ft.hidden=true; ft.innerHTML='';
+    el.innerHTML=`<p class="cg-note">門市商品和換齡二手市集要分開結帳，運費也分開算。</p>`+gs.map(g=>`<section class="cg"><h3>${GRP[g]}</h3>${inGrp(g).map(line).join('')}<div class="cg-f">${foot(g,`結帳${GRP[g]}`)}</div></section>`).join('');
   }
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-add],[data-q],[data-rm],[data-close],[data-open-cart],[data-menu]');
@@ -233,6 +246,14 @@
         <div class="promo-num"><span class="num">40</span><i>贈</i><span class="num">8</span></div>
       </div></div>
     </section>
+    <section class="sec" style="padding-top:0">
+      <div class="wrap"><a class="u-home rv" href="secondhand/">
+        <div><div class="en">SECOND HAND</div><h2>換齡二手市集</h2>
+          <p>寶寶長得好快，用不到的衣服、玩具、繪本、餐椅，在這裡找下一個有緣人。宅配、超商或林口門市自取都可以。</p>
+          <span class="btn btn-rose btn-sm">逛逛市集</span></div>
+        <ul aria-hidden="true"><li>宅配・超商<b>都能寄</b></li><li>林口門市<b>可自取</b></li><li>用不到的<b>拿來市集</b></li></ul>
+      </a></div>
+    </section>
     <section class="sec rose">
       <div class="wrap keep">
         <div>
@@ -377,7 +398,7 @@
     const back=new URLSearchParams(location.search);
     if(back.get('order')&&back.get('t')){ setTimeout(()=>pollOrder(back.get('order'),back.get('t')),0);
       return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><div id="payBox"><h1>確認付款結果中…</h1><p style="color:var(--ink-2)">請稍等幾秒，不要關掉這一頁。</p></div></div></div>`; }
-    const items=cartItems(); if(!items.length) return `<div class="page"><div class="wrap"><h1>結帳</h1><div class="empty"><p>購物車是空的</p><a class="btn btn-rose" href="shop/">去逛逛</a></div></div></div>`;
+    const g=coGrp(), items=inGrp(g), other=inGrp(g==='used'?'shop':'used'); if(!items.length) return `<div class="page"><div class="wrap"><h1>結帳</h1><div class="empty"><p>購物車是空的</p><a class="btn btn-rose" href="shop/">去逛逛</a></div></div></div>`;
     const frozen=hasFrozen(), ships=Object.entries(D.shipping).filter(([k,s])=>!s.off);
     const shipDis=k=>((k==='ambient'||k==='cvs')&&frozen)?'（購物車有冷凍商品）':(k==='keep'&&!frozen)?'（只限冷凍商品）':'';
     let sel=ss.get('bdm-ship','pickup'); if(!D.shipping[sel]||D.shipping[sel].off||shipDis(sel)) sel='pickup';
@@ -386,7 +407,8 @@
       return `<label class="opt ${dis?'disabled':''}"><input type="radio" name="ship" value="${k}" ${sel===k&&!dis?'checked':''} ${dis?'disabled':''}><span><b>${esc(s.name)}</b><small>${esc(s.note)}${dis}</small></span><span class="fee" data-fee="${k}"></span></label>`;
     }).join('');
     return `<div class="page"><div class="wrap">
-      <div class="crumb"><a href="./">首頁</a> / 結帳</div><h1>結帳</h1>
+      <div class="crumb"><a href="./">首頁</a> / 結帳</div><h1>結帳${g==='used'?'<small class="co-g">換齡二手市集</small>':other.length?'<small class="co-g">門市商品</small>':''}</h1>
+      ${other.length?`<a class="co-other" href="${coHref(g==='used'?'shop':'used')}">購物車還有 ${other.length} 件${GRP[g==='used'?'shop':'used']}，要另外結帳 ›</a>`:''}
       <form class="two" id="coForm" novalidate>
         <div>
           <div class="panel"><h2><span class="n">1</span>怎麼拿</h2>
@@ -456,7 +478,7 @@
     if(!/^09\d{8}$/.test(tel)){ $('#f-tel').focus(); return toast('手機格式是 09 開頭共 10 碼'); }
     if(S.on) return submitOrder(name,tel);
     const k=($('[name=ship]:checked')||{}).value, s=D.shipping[k]||{}, fee=feeFor(k);
-    const lines=cartItems().map(({p,q,f,price})=>`・${p.name}${f&&flavorsOf(p).length>1?`（${f.code} ${f.name}）`:''} × ${q}${p.unit||''}　$${money(price*q)}`);
+    const lines=inGrp(coGrp()).map(({p,q,f,price})=>`・${p.name}${f&&flavorsOf(p).length>1?`（${f.code} ${f.name}）`:''} × ${q}${p.unit||''}　$${money(price*q)}`);
     const txt=['【貝多媽媽 訂單】',...lines,`小計 $${money(subtotal())}`,`取貨：${s.name||''}${s.todo?'（運費請門市確認）':fee?`（運費 $${fee}）`:''}`,`合計 $${money(subtotal()+fee)}`,'',`姓名：${name}`,`電話：${tel}`,
       shipAddr(k)?`${k==='cvs'?'取貨門市':'地址'}：${shipAddr(k)}`:'',$('#f-date').value?`希望日期：${$('#f-date').value}`:'',$('#f-note').value?`備註：${$('#f-note').value}`:''].filter(Boolean).join('\n');
     const done=()=>toast('已複製訂單，貼到 LINE 傳給門市就完成了');
@@ -477,10 +499,11 @@
     if(k==='cvs'&&!$('#f-cvs-store').value.trim()){ $('#f-cvs-store').focus(); return toast('請填取貨的超商門市'); }
     if(k!=='cvs'&&!$('#addrField').hidden&&addr.length<6){ $('#f-addr').focus(); return toast('請填寫完整地址'); }
     if(k==='keep'&&S.loginOn&&!S.auth.get()) return toast('寄餐要先用 LINE 登入，才能查寄放的組數');
+    const g=coGrp(); ss.set('bdm-paygrp',g);
     let btn=$('#coSubmit'); sending=true; if(btn){ btn.disabled=true; btn.textContent='送出中…'; }
     try{
       const r=await S.call('order-create',{method:'POST',body:{
-        items:cartItems().map(({p,q,f})=>({product_id:p.id,flavor_code:f?f.code:null,qty:q})),
+        items:inGrp(coGrp()).map(({p,q,f})=>({product_id:p.id,flavor_code:f?f.code:null,qty:q})),
         sid:SID, ship_method:k,pay_method:($('[name=pay]:checked')||{}).value||'store',
         receiver_name:name,receiver_phone:tel,address:addrOn?addr:'',wish_date:$('#f-date').value||'',note:$('#f-note').value.trim()}});
       if(r.ecpay){ // 線上付款：購物車等付款成功才清空，顧客在綠界頁放棄時回來東西還在
@@ -489,7 +512,7 @@
         Object.entries(r.ecpay.fields).forEach(([n,v])=>{ const i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; f.appendChild(i); });
         document.body.appendChild(f); f.submit(); btn=null; return; // 按鈕保持停用，避免重複送出
       }
-      const items=cartItems(); cart={}; saveCart();
+      const items=inGrp(g); clearGrp(g);
       ss.set('bdm-last-order',{no:r.order_no,total:r.total,pending:r.ship_fee_pending,ship:(D.shipping[k]||{}).name,items:items.map(({p,q,f})=>`${p.name}${f&&flavorsOf(p).length>1?'・'+f.name:''} × ${q}`)});
       scrollTo(0,0); $('#app').innerHTML=orderDoneHTML();
     }catch(e){ toast(e.message); }
@@ -501,7 +524,7 @@
     let o; try{ o=await S.call('order-create',{qs:`?order_no=${encodeURIComponent(no)}&view_token=${encodeURIComponent(t)}`}); }
     catch(e){ box.innerHTML=`<h1>查不到訂單</h1><p style="color:var(--ink-2)">${esc(e.message)}　有問題請打 ${esc(D.store.phone)}。</p><a class="btn btn-ghost" href="./">回首頁</a>`; return; }
     const memberBtn=S.auth&&S.auth.get()?`<a class="btn btn-ghost btn-block" style="margin-top:12px" href="member/">到會員中心看訂單</a>`:'';
-    if(o.pay_status==='paid'){ cart={}; saveCart();
+    if(o.pay_status==='paid'){ clearGrp(ss.get('bdm-paygrp','shop'));
       box.innerHTML=`<h1>付款完成 🎉</h1><p style="color:var(--ink-2)">門市備好貨會用 LINE 或電話通知你。</p>
         <div class="panel done-card"><div class="sum-row"><span>訂單編號</span><b class="num">${esc(o.order_no)}</b></div><div class="sum-row total"><span>已付</span><span class="num">$${money(o.total)}</span></div></div>
         ${memberBtn}<a class="btn btn-rose btn-block" style="margin-top:12px" href="./">回首頁</a>`; return; }
@@ -517,6 +540,7 @@
         ${o.items.map(t=>`<div class="sum-row"><span>${esc(t)}</span></div>`).join('')}
         <div class="sum-row"><span>取貨</span><span>${esc(o.ship||'')}</span></div>
         <div class="sum-row total"><span>合計</span><span class="num">$${money(o.total)}${o.pending?'<small style="font-size:13px">＋運費待確認</small>':''}</span></div></div>
+      ${['shop','used'].filter(g=>inGrp(g).length).map(g=>`<a class="btn btn-rose btn-block" style="margin-bottom:12px" href="${coHref(g)}">接著結帳${GRP[g]}（${inGrp(g).length} 件）</a>`).join('')}
       ${line?`<a class="btn btn-line btn-block" href="${esc(line)}" target="_blank" rel="noopener">加官方 LINE，確認更快</a>`:''}
       ${S.auth&&S.auth.get()?`<a class="btn btn-ghost btn-block" style="margin-top:12px" href="member/">到會員中心看訂單</a>`:`<p class="hint" style="text-align:center;margin-top:14px">請記下訂單編號，詢問時告訴門市就好</p>`}
       <a class="btn btn-ghost btn-block" style="margin-top:12px" href="./">回首頁</a></div></div>`; }
@@ -548,6 +572,7 @@
     try{ const ret=await S.finishLogin(); toast('登入成功'); markLogin(); if(Object.keys(cart).length) cartChanged();
       if(ret==='admin') return location.replace(new URL('admin/',document.baseURI).href);
       if(ret==='checkout'){ history.replaceState(null,'',new URL('checkout/',document.baseURI).pathname); }
+      if(ret==='sell'){ history.replaceState(null,'',new URL('secondhand/sell/',document.baseURI).pathname); }
       route(); }
     catch(e){ const m=$('#mbMsg'); if(m) m.innerHTML=`${esc(e.message)}<br><br><button class="btn btn-line" data-auth="line">再試一次</button>`; }
   }
@@ -572,6 +597,7 @@
           <h2 style="margin-top:26px">門市點數・寄餐</h2><p class="hint" style="margin-top:0">目前請直接問門市，之後會在這裡顯示。</p>
           ${m.is_staff?`<a class="btn btn-ghost btn-block" href="admin/">進入門市後台</a>`:''}
           <p class="hint" style="margin:18px 0 0">會員代碼 <b class="num">${esc(m.code)}</b></p></div>
+        ${USED?USED.memberPanel(r.consign):''}
       </div>
       <p style="margin-top:22px"><button class="btn btn-ghost btn-sm" data-auth="logout">登出</button></p>`;
   }
@@ -609,6 +635,10 @@
   V.list = () => { location.replace((document.querySelector('base')||{}).href ? 'shop/meal/' : '/shop/meal/'); return ''; };
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-addf]'); if(!b) return; const [id,code]=b.dataset.addf.split('|'); add(id,1,code); });
   V.menu = (arg) => MENU ? MENU.view(arg) : V.notfound();
+  // 二手寄賣（工具本體在 js/used.js）
+  const USED = window.USED_TOOL ? window.USED_TOOL({D,S,esc,money,setMeta,toast,add,inCart:k=>!!cart[k],
+    goCheckout:()=>{ const u=new URL('checkout/',document.baseURI); history.pushState(null,'',u.pathname+'?g=used'); route(); scrollTo(0,0); }}) : null;
+  V.secondhand = (arg) => USED ? USED.view(arg) : V.notfound();
 
   V.store = () => { setMeta('芽米寶貝林口門市 地址電話｜貝多媽媽', '芽米寶貝林口門市位於新北市林口區文化三路一段468號，提供芽米寶貝副食品現貨、寄餐服務、林口外送，店內有兒童遊戲區。'); return `<div class="page" style="padding:0">${V.storeSec(true)}
       <section class="sec paper"><div class="wrap" style="max-width:820px">
@@ -660,17 +690,18 @@
   }
   function route(){
     const {r,arg,rel}=CUR=parsePath();
-    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='privacy'? V.privacy() : r==='menu'? (V.menu(arg)||V.notfound()) : V.notfound();
+    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='privacy'? V.privacy() : r==='menu'? (V.menu(arg)||V.notfound()) : r==='secondhand'? V.secondhand(arg) : V.notfound();
     if(!r) setMeta();
     setCanonical(rel, r==='checkout'||r==='member'||view===null);
     if(r!=='products'){ const s=$('#ld-product'); if(s) s.remove(); }
     $('#app').innerHTML=view; openDrawer(false);
     $$('.nav a,.tabbar a').forEach(a=>{ const h=a.getAttribute('href'); a.classList.toggle('on', h===(rel||'./') || (h==='./'&&!r)); });
-    updateCheckout(); tick(); reveal(); pbInit(); if(r==='checkout'){ prefillCheckout(); if(cartItems().length&&!route.co){ route.co=1; track({k:'checkout'}); } }
-    const anchor=(location.hash.match(/^#(age|store)$/)||[])[1];
+    if(r==='secondhand'&&USED) USED.load(arg);
+    updateCheckout(); tick(); reveal(); pbInit(); if(r==='checkout'){ prefillCheckout(); if(inGrp('shop').length&&!route.co){ route.co=1; track({k:'checkout'}); } }
+    const anchor=(location.hash.match(/^#(age|store|items|sell)$/)||[])[1];
     if(anchor&&document.getElementById(anchor)){ $$('.rv').forEach(el=>el.classList.add('in')); requestAnimationFrame(()=>document.getElementById(anchor).scrollIntoView()); }
   }
-  window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#(age|store)$/); const el=m&&document.getElementById(m[1]); if(el) el.scrollIntoView({behavior:'smooth'}); });
+  window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#(age|store|items|sell)$/); const el=m&&document.getElementById(m[1]); if(el) el.scrollIntoView({behavior:'smooth'}); });
 
   /* ───────── 首頁推廣輪播 ───────── */
   let pbTimer=null;
@@ -705,7 +736,7 @@
       if(!Array.isArray(ps)||!Array.isArray(fs)||!ps.length) return;
       const pm=new Map(ps.map(x=>[x.id,x])), fm=new Map(fs.map(x=>[x.code,x])); let changed=false;
       const put=(o,k,v)=>{ if(o[k]!==v){ o[k]=v; changed=true; } };
-      D.products.forEach(p=>{ const row=pm.get(p.id);
+      D.products.forEach(p=>{ if(p.used) return; const row=pm.get(p.id);
         if(!row){ put(p,'todo',true); return; }   // 後台下架：改成「價格請洽門市」
         put(p,'todo',false); put(p,'price',row.price); put(p,'soldOut',!!row.sold_out);
         (p.flavors||[]).forEach(f=>{ const fr=fm.get(f[0]); if(!fr){ if(f[4]!==true){ f[4]=true; changed=true; } return; }
