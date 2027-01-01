@@ -36,6 +36,8 @@
   const st = { me:null, tab:'orders', filter:'new', q:'', orders:[], counts:{}, lastNew:null, products:null };
 
   /* ───────── 開始 ───────── */
+  // LINE 通知的連結帶 ?o=訂單編號：登入後直接打開那一筆
+  const wantO=(()=>{ let o=new URLSearchParams(location.search).get('o')||''; try{ if(o) sessionStorage.setItem('bdm-o',o); else o=sessionStorage.getItem('bdm-o')||''; }catch(e){} return /^BDM[0-9A-Z]{6,16}$/.test(o)?o:''; })();
   async function boot(){
     if(!S.loginOn){ main.innerHTML=`<div class="login"><h1>門市後台尚未開通</h1><p class="muted">後端設定完成後就能使用。</p></div>`; return; }
     if(!S.auth.get()){ return showLogin(); }
@@ -49,6 +51,7 @@
     $('#tabs').hidden=false; $('#staffTab').hidden = st.me.role!=='owner';
     const h=(location.hash||'').slice(1); if(['orders','consign','products','stats','members','staff'].includes(h)) st.tab=h;
     show(st.tab);
+    if(wantO){ try{ sessionStorage.removeItem('bdm-o'); }catch(e){} openOrder(wantO); }
     poll(); setInterval(poll, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
   }
