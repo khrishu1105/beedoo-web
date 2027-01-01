@@ -359,12 +359,12 @@
    * 店員也可以自己新增：拍照 → 填品名售價、賣家手機 → 上架
    * 有人 LINE 預約 → 保留；客人來買 → 售出（自動算抽成，賣家有綁 LINE 會收到通知）→ 賣家來領 → 結算
    */
-  const CC = D.consign || {cats:{},conds:{},rates:{cash:{rate:25,min:50},credit:{rate:15,min:30}},days:45};
+  const CC = D.consign || {cats:{},conds:{},rate:20,minPrice:100,settleDays:7,days:45};
   const CST = {pending:'待審核',approved:'舊：待送來',rejected:'已婉拒',listed:'上架中',held:'保留中',ordered:'已下單',sold:'已售出・待領',settled:'已結算',returned:'已下架'};
   const CFILTERS=[['pending','待審核'],['waiting','等賣家送來'],['active','上架中'],['ordered','已下單'],['held','保留中'],['sold','待領款'],['expired','已到期'],['settled','已結算'],['returned','已下架']];
   const CS = { filter:'active', q:'', items:[], counts:{}, today:'', open:null, photos:[], busy:false };
   const cphoto = p => `${S.url}/storage/v1/object/public/consign/${p}`;
-  const cfee = (price,payout) => { const r=CC.rates[payout]; const fee=Math.min(price,Math.max(r.min,Math.round(price*r.rate/100))); return {fee, get:price-fee}; };
+  const cfee = price => { const fee=Math.round(price*CC.rate/100); return {fee, get:price-fee}; };
 
   function consignView(){
     main.innerHTML=`<div class="row" style="margin-bottom:10px"><button class="b b-main" data-cnew>＋ 新增商品</button><a class="b b-soft" href="secondhand/" target="_blank" rel="noopener">看官網頁面</a></div>
@@ -393,7 +393,7 @@
     return `<button class="oc cc" data-citem="${it.id}">
       ${it.photos&&it.photos[0]?`<img src="${esc(cphoto(it.photos[0]))}" alt="" loading="lazy">`:'<span class="cc-noimg"></span>'}
       <span class="cc-b"><span class="oc-h"><span class="tag cst-${it.status}">${CST[it.status]}</span>${exp?'<span class="tag unpaid">已到期</span>':''}<span class="who">${esc(it.name)}</span></span>
-      <span class="oc-m"><span>${esc(it.code)}</span><span class="num">$${money(it.sold_price??it.price)}</span><span>${esc(it.consignor_name)}・${esc(tel(it.consignor_phone))}</span>${['listed','held'].includes(it.status)?`<span>到期 ${esc(it.expires_on.slice(5).replace('-','/'))}</span>`:''}${it.status==='sold'?`<span><b>應付 $${money(it.payout_amount)}</b>（${it.payout==='cash'?'現金':'購物金'}）</span>`:''}</span>
+      <span class="oc-m"><span>${esc(it.code)}</span><span class="num">$${money(it.sold_price??it.price)}</span><span>${esc(it.consignor_name)}・${esc(tel(it.consignor_phone))}</span>${['listed','held'].includes(it.status)?`<span>到期 ${esc(it.expires_on.slice(5).replace('-','/'))}</span>`:''}${it.status==='sold'?`<span><b>應付 $${money(it.payout_amount)}</b></span>`:''}</span>
       ${it.status==='pending'?`<span class="oc-n">官網申請，看照片決定要不要上架</span>`:''}
       ${it.status==='held'&&it.held_note?`<span class="oc-n">保留給：${esc(it.held_note)}</span>`:''}${it.status==='ordered'?`<span class="oc-n">${it.at_store?'東西在門市，訂單完成後自動變售出':`等賣家 ${esc(md(it.deliver_by))} 前送來${it.deliver_by&&it.deliver_by<CS.today?'（已超過，請打電話問）':''}`}</span>`:''}</span></button>`;
   }
@@ -407,7 +407,7 @@
   function renderConsign(){
     const it=CS.open, box=$('#sheetIn'), s=it.status;
     const exp=['listed','held'].includes(s)&&it.expires_on<it.today;
-    const f=cfee(it.price,it.payout);
+    const f=cfee(it.price);
     const A=[];
     if(s==='pending') A.push(['listed','通過，直接上架','b-ok'],['rejected','婉拒','b-soft']);
     if(s==='approved') A.push(['listed','直接上架','b-ok'],['rejected','婉拒','b-soft']);
@@ -416,12 +416,14 @@
     if(s==='ordered') A.push(['noshow',it.at_store?'狀況不符，取消訂單':'賣家交不出來','b-soft']);
     if(s==='listed') A.push(...(it.at_store?[['sold','客人買走了','b-ok']]:[]),['held','有人預約，先保留','b-soft']);
     if(s==='held') A.push(...(it.at_store?[['sold','客人買走了','b-ok']]:[]),['listed','取消保留','b-soft']);
-    if(s==='sold') A.push(['settled',`賣家已領 $${money(it.payout_amount)}`,'b-main'],['listed','取消售出','b-soft']);
+    const payOn=s==='sold'&&it.sold_at?new Date(Date.parse(it.sold_at)+CC.settleDays*864e5):null, canPay=payOn&&payOn<=new Date();
+    if(s==='sold') A.push(...(canPay?[['settled',`賣家已領 $${money(it.payout_amount)}`,'b-main']]:[]),['listed','取消售出','b-soft']);
     if(s==='returned') A.push(['listed','重新上架','b-soft']);
     const orderBox = s==='ordered'?`<div class="sec"><h3>官網訂單</h3><p style="margin:0 0 8px">${it.at_store?'東西已經在門市，可以備貨了。訂單完成時會自動變成已售出並通知賣家。':`等賣家 <b>${esc(md(it.deliver_by))}</b> 前送來。東西到了，核對跟照片一樣再按「賣家送來了」，訂單才能改成可取貨。`}</p><button class="b b-main b-block" data-order="${esc(it.order_no||'')}">打開訂單 ${esc(it.order_no||'')}</button></div>`:'';
     box.innerHTML=`<div class="sh-top"><h2>${esc(it.code)} <span class="tag cst-${s}">${CST[s]}</span>${exp?' <span class="tag unpaid">已到期</span>':''}</h2><button class="sh-x" data-close aria-label="關閉">×</button></div>
       ${A.length?`<div class="sec"><div class="row">${A.map(([to,t,c])=>`<button class="b ${c}" data-cto="${to}">${t}</button>`).join('')}</div>
         ${(s==='listed'||s==='held')&&it.at_store?`<div class="kv" style="margin-top:8px"><span>成交價（有議價再改）</span><span class="price-in">$<input id="cSoldPrice" type="number" inputmode="numeric" min="0" max="50000" value="${it.price}"></span></div>`:''}</div>`:''}
+      ${payOn&&!canPay?`<div class="sec"><p style="margin:0">買家有 7 天可以退貨，<b>${payOn.getMonth()+1}/${payOn.getDate()}</b> 起才能付 $${money(it.payout_amount)} 給賣家。</p></div>`:''}
       ${orderBox}
       ${s==='pending'||s==='approved'?`<div class="sec"><p class="muted" style="margin:0;font-size:14px">${s==='pending'?'通過就直接上架，東西先留在賣家家裡。通過或婉拒都會用 LINE 通知。價格想調整，先按下面「修改內容」改好再通過；留意照片裡有沒有電話或 LINE。':'這是舊流程留下的，可以直接上架。'}</p></div>`:''}
       ${it.review_note&&['pending','approved','rejected'].includes(s)?`<div class="sec"><div class="kv"><span>給申請人的留言</span><span>${esc(it.review_note)}</span></div></div>`:''}
@@ -437,7 +439,7 @@
       <div class="sec"><h3>賣家</h3><div class="big">${esc(it.consignor_name)}</div>
         <div class="row" style="margin:8px 0"><a class="b b-soft b-sm" href="tel:${esc(it.consignor_phone)}">📞 ${esc(tel(it.consignor_phone))}</a><button class="b b-soft b-sm" data-copy-c="${esc(it.consignor_phone)}">複製手機</button></div>
         <div class="kv"><span>LINE 通知</span><span>${it.has_line?`有綁定${it.line_name?'（'+esc(it.line_name)+'）':''}，賣出會自動通知`:'<span class="muted">沒有綁定，賣出要打電話通知</span>'}</span></div>
-        <div class="kv"><span>結算方式</span><b>${it.payout==='cash'?`領現金（抽 ${CC.rates.cash.rate}%）`:`換購物金（抽 ${CC.rates.credit.rate}%）`}</b></div>
+        <div class="kv"><span>結算方式</span><b>現金或匯款（抽 ${CC.rate}%）</b></div>
         ${it.sold_price!=null?`<div class="kv"><span>成交價</span><span class="num">$${money(it.sold_price)}</span></div><div class="kv"><span>手續費</span><span class="num">$${money(it.fee)}</span></div><div class="kv total"><span>給賣家</span><b class="num">$${money(it.payout_amount)}</b></div>`
           :`<div class="kv"><span>照售價賣出可拿</span><span class="num">$${money(f.get)}（手續費 $${money(f.fee)}）</span></div>`}
         ${['listed','held','ordered'].includes(s)?`<div class="kv"><span>東西在哪</span><b>${it.at_store?`門市（${esc(md(it.received_on))} 收到）`:'賣家家裡'}</b></div>`:''}
@@ -456,9 +458,9 @@
     if(to==='rejected'){ const n=prompt('婉拒原因？（會用 LINE 告訴申請人，例如：這類商品目前太多、安全座椅不收）',''); if(n===null) return; body.note=n.trim(); }
     if(to==='held'){ const n=prompt(`保留給誰？（例如：王小姐 0912…，預設保留 ${CC.holdHours||48} 小時）`,''); if(n===null) return; body.note=n.trim(); body.hours=CC.holdHours||48; }
     if(to==='sold'){ const v=($('#cSoldPrice')||{}).value; const p=v===undefined||v===''?it.price:Number(v);
-      if(!Number.isInteger(p)||p<0) return toast('成交價請填整數'); const f=cfee(p,it.payout);
-      if(!confirm(`確認賣出「${it.name}」？\n成交 $${money(p)}，手續費 $${money(f.fee)}\n賣家可${it.payout==='cash'?'領現金':'換購物金'} $${money(f.get)}${it.has_line?'\n\n會用 LINE 通知賣家':''}`)) return; body.price=p; }
-    if(to==='settled'&&!confirm(`賣家已經領走 $${money(it.payout_amount)}（${it.payout==='cash'?'現金':'購物金'}）？`)) return;
+      if(!Number.isInteger(p)||p<0) return toast('成交價請填整數'); const f=cfee(p);
+      if(!confirm(`確認賣出「${it.name}」？\n成交 $${money(p)}，手續費 $${money(f.fee)}\n賣家可領 $${money(f.get)}（滿 7 天才付）${it.has_line?'\n\n會用 LINE 通知賣家':''}`)) return; body.price=p; }
+    if(to==='settled'&&!confirm(`賣家已經領走 $${money(it.payout_amount)}？`)) return;
     if(to==='returned'){ if(!confirm(it.at_store?'賣家已經把東西取回？官網會下架。':'確定下架？官網會看不到這件。')) return; }
     if(to==='listed'&&it.status==='sold'&&!confirm('取消售出，改回上架中？')) return;
     try{ const r=await post(body);
@@ -482,14 +484,11 @@
       <div class="sec"><h3>商品</h3>
         <div class="fld"><label for="cName">品名</label><input class="in" id="cName" maxlength="40" placeholder="例如：副食品調理機 九成新" value="${v('name')}" required></div>
         <div class="fld2"><div class="fld"><label for="cCat">類別</label>${sel('cCat',CC.cats,it&&it.category)}</div><div class="fld"><label for="cCond">狀況</label>${sel('cCond',CC.conds,it&&it.condition)}</div></div>
-        <div class="fld2"><div class="fld"><label for="cPrice">售價</label><input class="in" id="cPrice" type="number" inputmode="numeric" min="50" max="50000" value="${v('price')}" required></div><div class="fld"><label for="cOrig">原價（選填）</label><input class="in" id="cOrig" type="number" inputmode="numeric" min="1" value="${v('orig_price')}"></div></div>
+        <div class="fld2"><div class="fld"><label for="cPrice">售價</label><input class="in" id="cPrice" type="number" inputmode="numeric" min="${CC.minPrice}" max="50000" value="${v('price')}" required></div><div class="fld"><label for="cOrig">原價（選填）</label><input class="in" id="cOrig" type="number" inputmode="numeric" min="1" value="${v('orig_price')}"></div></div>
         <div class="fld2"><div class="fld"><label for="cBand">寶寶年齡</label>${sel('cBand',CC.ages||{},it&&it.age_band)}</div><div class="fld"><label for="cAge">尺寸・補充（選填）</label><input class="in" id="cAge" maxlength="20" placeholder="例如：90 公分、15 公斤內" value="${v('age_range')}"></div></div>
         <div class="fld"><label for="cDesc">說明・瑕疵</label><textarea id="cDesc" maxlength="400" placeholder="配件、使用多久、哪裡有小刮痕…">${v('descr')}</textarea></div></div>
       <div class="sec"><h3>賣家</h3>
         <div class="fld2"><div class="fld"><label for="cCname">姓名</label><input class="in" id="cCname" maxlength="20" value="${v('consignor_name')}" required></div><div class="fld"><label for="cPhone">手機</label><input class="in" id="cPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" value="${v('consignor_phone')}" required></div></div>
-        <div class="fld"><label>賣出後</label><div class="row">
-          <label class="radio"><input type="radio" name="cPay" value="credit"${!it||it.payout==='credit'?' checked':''}> 換購物金（抽 ${CC.rates.credit.rate}%）</label>
-          <label class="radio"><input type="radio" name="cPay" value="cash"${it&&it.payout==='cash'?' checked':''}> 領現金（抽 ${CC.rates.cash.rate}%）</label></div></div>
         <p class="muted" id="cCalc" style="font-size:13.5px;margin:4px 0 0"></p>
         <div class="fld"><label for="cNote">門市備註（客人看不到）</label><input class="in" id="cNote" maxlength="300" placeholder="例如：放在 A 層架、有附說明書" value="${v('admin_note')}"></div>
         <p class="muted" style="font-size:13px;margin:6px 0 0">手機跟官網 LINE 會員一樣的話，有人下單、賣出都會自動用 LINE 通知。刊登期 ${CC.days} 天。</p>${it?'':'<label class="radio" style="margin-top:8px"><input type="checkbox" id="cHere"> 東西已經在門市（沒勾：有人下單才請賣家送來）</label>'}</div>
@@ -501,8 +500,8 @@
     const el=$('#cPh'); if(!el) return;
     el.innerHTML=CS.photos.map((p,i)=>`<span class="cph-i"><img src="${esc(p.blob?p.url:cphoto(p.path))}" alt="">${i?`<button type="button" data-cfirst="${i}" title="設成封面">★</button>`:'<em>封面</em>'}<button type="button" class="x" data-cdel="${i}" aria-label="刪除">×</button></span>`).join('')||'<p class="muted" style="margin:0">還沒有照片</p>';
   }
-  function calcC(){ const el=$('#cCalc'); if(!el) return; const p=Number($('#cPrice').value); const pay=($('input[name=cPay]:checked')||{}).value||'credit';
-    el.textContent=Number.isInteger(p)&&p>=50?`照售價賣出：手續費 $${money(cfee(p,pay).fee)}，賣家可${pay==='cash'?'領現金':'換購物金'} $${money(cfee(p,pay).get)}`:''; }
+  function calcC(){ const el=$('#cCalc'); if(!el) return; const p=Number($('#cPrice').value);
+    el.textContent=Number.isInteger(p)&&p>=CC.minPrice?`照售價賣出：手續費 ${CC.rate}% $${money(cfee(p).fee)}，賣家可領 $${money(cfee(p).get)}。記得先告訴賣家。`:''; }
   // 縮圖：長邊 1280、JPEG，手機原圖動輒 5MB，上傳前先壓小
   function shrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
     im.onload=()=>{ const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
@@ -519,7 +518,7 @@
     const it=CS.open&&!CS.open.new?CS.open:null;
     const body={op:'consign_save',id:it?it.id:null,name:$('#cName').value.trim(),category:$('#cCat').value,condition:$('#cCond').value,
       price:Number($('#cPrice').value),age_band:$('#cBand').value,orig_price:$('#cOrig').value.trim()===''?null:Number($('#cOrig').value),age_range:$('#cAge').value.trim(),descr:$('#cDesc').value.trim(),
-      consignor_name:$('#cCname').value.trim(),consignor_phone:$('#cPhone').value.trim(),payout:($('input[name=cPay]:checked')||{}).value,admin_note:$('#cNote').value.trim(),at_store:!!($('#cHere')||{}).checked};
+      consignor_name:$('#cCname').value.trim(),consignor_phone:$('#cPhone').value.trim(),admin_note:$('#cNote').value.trim(),at_store:!!($('#cHere')||{}).checked};
     if(!CS.photos.length) return toast('至少拍一張照片');
     if(!body.category) return toast('請選類別'); if(!body.condition) return toast('請選狀況');
     if(!/^09\d{8}$/.test(body.consignor_phone)) return toast('賣家手機是 09 開頭共 10 碼');
@@ -546,7 +545,6 @@
   document.addEventListener('change', async e=>{
     if(e.target.id==='cFile'){ const fs=[...e.target.files]; e.target.value='';
       for(const f of fs){ if(CS.photos.length>=6){ toast('最多 6 張'); break; } try{ const b=await shrink(f); CS.photos.push({blob:b,url:URL.createObjectURL(b)}); renderCPhotos(); }catch(err){ toast(err.message); } } }
-    if(e.target.name==='cPay') calcC();
   });
   document.addEventListener('input', e=>{ if(e.target.id==='cPrice') calcC(); });
   document.addEventListener('submit', e=>{

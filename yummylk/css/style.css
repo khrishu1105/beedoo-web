@@ -995,3 +995,11 @@ a.icon-btn.in::after{content:"";position:absolute;right:6px;bottom:6px;width:9px
 .u-s-approved{background:#E3F4E8;color:#23733D}
 .u-s-rejected{background:#F1ECEA;color:var(--ink-3)}
 @media (max-width:560px){ .u-2{grid-template-columns:1fr} }
+
+/* 寄賣申請：規則與同意 */
+.u-deal{background:var(--rose-ll);border-radius:16px;padding:16px 18px;margin:0 0 14px;font-size:14.5px;color:var(--ink-2)}
+.u-deal>b{color:var(--ink);font-size:16px}
+.u-deal p{margin:6px 0;color:var(--ink)}
+.u-deal ul{margin:0 0 12px;padding-left:18px;display:grid;gap:4px}
+.u-deal label{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--ink);cursor:pointer;min-height:44px}
+.u-deal input{width:20px;height:20px;accent-color:var(--rose);flex:none}

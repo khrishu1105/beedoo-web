@@ -187,7 +187,7 @@ window.USED_TOOL = function({D,S,esc,money,setMeta,toast,add,inCart,goCheckout})
       <div class="crumb"><a href="./">首頁</a> / <a href="secondhand/">${esc(C.title)}</a> / 我要寄賣</div>
       <section class="u-sell">
         <div class="sec-head"><div><div class="en">CONSIGN WITH US</div><h1>把用不到的，交給下一個寶寶</h1><p>寶寶長得好快，衣服、玩具、餐椅沒用多久就換下來了。拍幾張照片線上申請，東西先留在家裡，有人買了再送來門市就好。</p></div></div>
-        <div class="u-accept"><b>除了食品，寶寶用不到的都可以賣</b><span>衣服鞋襪、玩具繪本、餐具水杯、揹巾推車餐椅……乾淨、功能正常就好</span></div>
+        <div class="u-accept"><b>除了食品，寶寶用不到的大多可以賣</b><span>衣服鞋襪、玩具繪本、餐具水杯、揹巾推車餐椅……乾淨、功能正常就好。安全座椅、嬰兒床、召回商品和貼身衣物不收</span></div>
         <ol class="u-steps four">
           <li><b>線上申請</b><span>拍照、填想賣的價格，一件一張申請</span></li>
           <li><b>審核上架</b><span>通過就直接上架，東西先放家裡，不用送來</span></li>
@@ -209,10 +209,14 @@ window.USED_TOOL = function({D,S,esc,money,setMeta,toast,add,inCart,goCheckout})
       <div class="field"><label for="ua-name">品名</label><input id="ua-name" maxlength="40" placeholder="例如：兒童餐椅 可調高度" required></div>
       <div class="u-2"><div class="field"><label for="ua-cat">類別</label>${selF('ua-cat',C.cats,'請選擇')}</div><div class="field"><label for="ua-cond">狀況</label>${selF('ua-cond',C.conds,'請選擇')}</div></div>
       <div class="u-2"><div class="field"><label for="ua-age">寶寶年齡</label>${selF('ua-age',C.ages,'請選擇')}</div><div class="field"><label for="ua-size">尺寸・補充 <small>選填</small></label><input id="ua-size" maxlength="20" placeholder="例如：90 公分"></div></div>
-      <div class="u-2"><div class="field"><label for="ua-price">想賣的價格</label><input id="ua-price" type="number" inputmode="numeric" min="50" max="50000" placeholder="例如：800" required></div><div class="field"><label for="ua-orig">買的時候多少 <small>選填</small></label><input id="ua-orig" type="number" inputmode="numeric" min="1" placeholder="不知道可以空著"></div></div>
+      <div class="u-2"><div class="field"><label for="ua-price">想賣的價格</label><input id="ua-price" type="number" inputmode="numeric" min="${C.minPrice}" max="50000" placeholder="例如：800" required></div><div class="field"><label for="ua-orig">買的時候多少 <small>選填</small></label><input id="ua-orig" type="number" inputmode="numeric" min="1" placeholder="不知道可以空著"></div></div>
       <div class="field"><label for="ua-desc">說明 <small>用了多久、配件、哪裡有小刮痕</small></label><textarea id="ua-desc" maxlength="400" rows="3"></textarea><p class="hint" style="margin:6px 0 0">請不要寫電話、LINE 等聯絡方式，買家的問題會由門市轉達。</p></div>
       <div class="u-2"><div class="field"><label for="ua-cname">你的姓名</label><input id="ua-cname" maxlength="20" autocomplete="name" required></div><div class="field"><label for="ua-phone">手機</label><input id="ua-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="tel" required></div></div>
       <p class="hint" style="margin:0 0 12px">價格門市可能會跟你討論，審核通過前都可以再調整。一件一張申請，送出後可以接著填下一件。</p>
+      <div class="u-deal"><b>寄賣規則</b>
+        <p id="uaGet">賣出後我們收 ${C.rate}% 手續費，沒賣出不收錢。</p>
+        <ul><li>有人下單後，${C.deliverDays} 天內送到林口門市。</li><li>買家有 7 天可以退貨，賣出滿 ${C.settleDays} 天後，你可以來門市領現金或請我們匯款。</li><li>食品、安全座椅、嬰兒床、召回商品、仿冒品和貼身衣物不收。</li></ul>
+        <label><input type="checkbox" id="ua-agree"> 我看過了，同意以上規則</label></div>
       <button class="btn btn-rose btn-block" id="uaSend">送出申請</button>
     </form>`;
   }
@@ -239,9 +243,10 @@ window.USED_TOOL = function({D,S,esc,money,setMeta,toast,add,inCart,goCheckout})
     if(!F.photos.length) return toast('至少拍一張照片');
     if(!body.name) return bad('#ua-name','請填品名');
     if(!body.category) return bad('#ua-cat','請選類別'); if(!body.condition) return bad('#ua-cond','請選狀況'); if(!body.age_band) return bad('#ua-age','請選寶寶年齡');
-    if(!Number.isInteger(body.price)||body.price<50||body.price>50000) return bad('#ua-price','想賣的價格請填 50 到 50,000 的整數');
+    if(!Number.isInteger(body.price)||body.price<C.minPrice||body.price>50000) return bad('#ua-price','想賣的價格請填 100 到 50,000 的整數');
     if(!body.consignor_name) return bad('#ua-cname','請填你的姓名');
     if(!/^09\d{8}$/.test(body.consignor_phone)) return bad('#ua-phone','手機是 09 開頭共 10 碼');
+    if(!$('#ua-agree').checked) return bad('#ua-agree','請先看過寄賣規則並勾選同意'); body.agree=true;
     F.busy=true; btn.disabled=true;
     try{
       for(let i=0;i<F.photos.length;i++){ const p=F.photos[i]; if(p.path) continue; btn.textContent=`上傳照片 ${i+1}/${F.photos.length}…`;
@@ -258,6 +263,8 @@ window.USED_TOOL = function({D,S,esc,money,setMeta,toast,add,inCart,goCheckout})
   }
   document.addEventListener('change',async e=>{ if(e.target.id!=='uFile') return; const fs=[...e.target.files]; e.target.value='';
     for(const f of fs){ if(F.photos.length>=6){ toast('最多 6 張'); break; } try{ const b=await shrink(f); F.photos.push({blob:b,url:URL.createObjectURL(b)}); renderPh(); }catch(err){ toast(err.message); } } });
+  document.addEventListener('input',e=>{ if(e.target.id!=='ua-price') return; const p=Number(e.target.value), el=$('#uaGet'); if(!el) return; const fee=Math.round(p*C.rate/100);
+    el.innerHTML=Number.isInteger(p)&&p>=C.minPrice?`賣 $${money(p)}，手續費 ${C.rate}% 是 $${money(fee)}，<b>你可以拿 $${money(p-fee)}</b>。沒賣出不收錢。`:`賣出後我們收 ${C.rate}% 手續費，沒賣出不收錢。`; });
   document.addEventListener('submit',e=>{ if(e.target.id!=='uApplyForm') return; e.preventDefault(); sendApply(); });
   document.addEventListener('click',e=>{
     const d=e.target.closest('[data-uphdel]'); if(d){ const [p]=F.photos.splice(+d.dataset.uphdel,1); if(p) URL.revokeObjectURL(p.url); renderPh(); return; }
@@ -291,7 +298,7 @@ window.USED_TOOL = function({D,S,esc,money,setMeta,toast,add,inCart,goCheckout})
   document.addEventListener('submit',e=>{ if(e.target.id!=='uSearch') return; e.preventDefault(); const v=$('#uQ').value.trim(); setF({q:v}); $('#uQ').blur(); });
 
   // 會員中心「我的寄賣」
-  const ST = {pending:'審核中',approved:'已通過',rejected:'這次沒通過',listed:'上架中',held:'門市保留中',ordered:'有人下單了',sold:'已賣出，可領取',settled:'已領取',returned:'已下架'};
+  const ST = {pending:'審核中',approved:'已通過',rejected:'這次沒通過',listed:'上架中',held:'門市保留中',ordered:'有人下單了',sold:'已賣出',settled:'已領取',returned:'已下架'};
   function memberPanel(list){
     if(!list||!list.length) return '';
     return `<div class="panel u-mine"><h2>我的寄賣</h2>${list.map(it=>`<div class="mo">
@@ -301,7 +308,7 @@ window.USED_TOOL = function({D,S,esc,money,setMeta,toast,add,inCart,goCheckout})
       ${it.status==='ordered'?`<div class="mo-i">${it.at_store?'門市收到了，等買家取貨。':`<b>請在 ${esc(String(it.deliver_by||'').slice(5).replace('-','/')||'三天內')} 前送到林口門市</b><br>${esc(C.intake)}，報手機號碼就可以。沒辦法送來請用 LINE 告訴我們。`}</div>`:''}
       ${it.status==='rejected'&&it.review_note?`<div class="mo-i">原因：${esc(it.review_note)}</div>`:''}
       <div class="mo-f"><span>${it.sold_price!=null?`成交 $${money(it.sold_price)}`:`${['pending','approved','rejected'].includes(it.status)?'想賣':'售價'} $${money(it.price)}`}</span>${it.payout_amount!=null?`<b class="num">可領 $${money(it.payout_amount)}</b>`:''}${it.status==='pending'?`<button class="btn btn-ghost btn-sm" data-ucancel="${it.id}">撤回</button>`:''}${it.status==='listed'&&!it.at_store?`<button class="btn btn-ghost btn-sm" data-uwithdraw="${it.id}">不賣了，下架</button>`:''}</div></div>`).join('')}
-      <p class="hint" style="margin:10px 0 0">已賣出的請到門市報手機號碼領取。<a href="secondhand/sell/" style="color:var(--rose-d)">再申請一件 ›</a></p></div>`;
+      <p class="hint" style="margin:10px 0 0">賣出滿 7 天後，可以到門市報手機號碼領現金，或用 LINE 請我們匯款。<a href="secondhand/sell/" style="color:var(--rose-d)">再申請一件 ›</a></p></div>`;
   }
 
   return { view, load, memberPanel };

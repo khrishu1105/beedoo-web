@@ -1,6 +1,6 @@
 /* 貝多媽媽 商品與門市資料（原型）
  * 芽米商品：照「2026 10訂購單-林口」（115.09.01 版）逐項輸入，價格與門市同價（不得低於芽米）
- * 自家商品（滴雞精、木耳飲、月子餐）規格與價格仍是示意，todo:true 標黃點
+ * 自家商品（滴雞精、木耳飲；月子餐尚未洽談，先下架）規格與價格仍是示意，todo:true 標黃點
  * 正式版改由後台資料庫讀取
  */
 window.BDM = {
@@ -31,15 +31,17 @@ window.BDM = {
   deliveryAreas: '林口、龜山、新莊、泰山、五股、八里、蘆竹（南崁）',
 
   // 寄餐活動（40贈8海報）
-  keepPromo: { buy: 40, free: 8, freeDelivery: 3, note: '寄餐購買限林口門市' },
+  keepPromo: { buy: 40, free: 8, freeDelivery: 3, note: '限芽米寶貝冷凍副食品，寄放與領取都在林口門市' },
 
   // 換齡二手市集（寄賣）：賣家線上申請，門市審核後上架，東西先留在賣家家裡；有人下單才送來門市，
   // 客人像逛一般網店一樣下單（宅配、超商、門市自取），錢由門市收，賣出後再結給賣家
-  // 抽成只在後台與寄賣同意書使用，官網不公開（要跟後端 _shared/consign.ts 的 CONSIGN_RATES 一致）
+  // 抽成只在登入後的申請表、後台顯示，公開頁面不寫（要跟後端 _shared/consign.ts 的 CONSIGN_RATE 一致）
   consign: {
     title: '換齡二手市集',
     nav: '換齡市集',
-    rates: { cash: { rate: 25, min: 50, name: '領現金' }, credit: { rate: 15, min: 30, name: '換門市購物金' } },
+    rate: 20,          // 抽成 %，一律付現金或匯款，不做購物金
+    minPrice: 100,
+    settleDays: 7,     // 賣出滿幾天才付款給賣家（買家 7 天內可退貨）
     deliverDays: 3,    // 有人下單後，賣家幾天內送到門市（要跟後端 DELIVER_DAYS 一致）
     days: 45,          // 刊登期（後台到期提醒用）
     holdHours: 48,     // 門市手動保留時數
@@ -55,7 +57,7 @@ window.BDM = {
   // group：store＝到門市拿，home＝送到家。todo：運費還沒定（結帳顯示「門市確認」）。off：暫停
   shipping: {
     pickup:  { name: '門市自取', group: 'store', fee: 0, note: '林口門市取貨，現場出示訂單編號' },
-    keep:    { name: '寄餐（寄放林口門市）', group: 'store', fee: 0, note: '放門市冷凍庫，分次來拿；要先用 LINE 登入' },
+    keep:    { name: '寄餐（寄放林口門市）', group: 'store', fee: 0, note: '放門市冷凍庫，分次來拿，滿 40 組送 8 組；要先用 LINE 登入' },
     frozen:  { name: '冷凍宅配', group: 'home', fee: 200, freeOver: 2000, note: '低溫物流，全台本島' },
     ambient: { name: '常溫宅配', group: 'home', fee: 120, freeOver: 1200, note: '只限常溫商品' },
     cvs:     { name: '超商取貨', group: 'home', fee: 70, freeOver: 999, note: '7-ELEVEN、全家，只限常溫商品' },
@@ -68,7 +70,7 @@ window.BDM = {
     { id: 'meal',   name: '寶寶粥・泥', en: 'Baby Meals',     color: 'butter', desc: '寶寶泥、高湯粥，依月齡挑' },
     { id: 'adv',    name: '炊飯・燴料・麵', en: 'Next Step',  color: 'sky',    desc: '13 個月以上，練習咀嚼' },
     { id: 'snack',  name: '點心・米餅', en: 'Snacks',         color: 'mint',   desc: '米餅、凍乾、肉鬆、貝果、饅頭' },
-    { id: 'mama',   name: '媽媽養生',   en: 'For Mama',       color: 'cream',  desc: '滴雞精、木耳飲、月子養生餐' },
+    { id: 'mama',   name: '媽媽養生',   en: 'For Mama',       color: 'cream',  desc: '滴雞精、白木耳飲' },
     { id: 'water',  name: '淨水・好水', en: 'Water',          color: 'sky',    desc: 'EVERPOLL 愛科濾淨，飲水機、淨水與沐浴' }
   ],
 
@@ -78,14 +80,12 @@ window.BDM = {
    */
   products: [
     // ── 新春年貨（自家商品，示意）──
-    { id: 'cny-chicken', cat: 'cny', name: '新春滴雞精禮盒', spec: '20 入／盒', unit: '盒', price: 1880, list: 2280, temp: 'frozen', art: 'bottle', tag: '年貨熱銷', own: true, todo: true,
-      desc: '產後補身、長輩送禮都合適。冷凍保存，隔水加熱即可飲用。', age: '' },
-    { id: 'cny-8more', cat: 'cny', name: '8more 白木耳飲 新春箱', spec: '24 瓶／箱', unit: '箱', price: 960, list: 1080, temp: 'ambient', art: 'drink', tag: '自家品牌', own: true, todo: true,
-      desc: '店裡自己做的白木耳飲，常溫配送，拜年手提剛好。', age: '' },
-    { id: 'cny-snack', cat: 'cny', name: '寶寶新年點心袋', spec: '米餅 4 包＋純豬肉鬆 1 盒', unit: '袋', price: 810, temp: 'ambient', art: 'cracker', tag: '送小孩', todo: true,
+    { id: 'cny-chicken', cat: 'cny', name: '新春滴雞精禮盒', spec: '20 入／盒', unit: '盒', price: 1880, temp: 'frozen', art: 'bottle', brand: '芽米寶貝', tag: '年貨熱銷', todo: true,
+      desc: '門市熱賣，送長輩、送新手媽媽都合適。冷凍保存，隔水加熱即可飲用。', age: '' },
+    { id: 'cny-8more', cat: 'cny', name: '8more 白木耳飲 新春箱', spec: '24 瓶／箱', unit: '箱', price: 960, temp: 'ambient', art: 'drink', brand: '8more', todo: true,
+      desc: '8more 白木耳飲，林口門市引進販售，常溫配送，拜年手提剛好。', age: '' },
+    { id: 'cny-snack', cat: 'cny', name: '寶寶新年點心袋', spec: '米餅 4 包＋純豬肉鬆 1 盒', unit: '袋', price: 810, temp: 'ambient', art: 'cracker', tag: '送小孩', img: 'assets/products/cny-snack.webp', todo: true,
       desc: '給親戚家的小朋友，比紅包更貼心。組合內容依現貨搭配。', age: '' },
-    { id: 'cny-confine', cat: 'cny', name: '月子養生 年節套組', spec: '養生湯品 7 日份', unit: '組', price: 3980, temp: 'frozen', art: 'pot', tag: '限量', own: true, todo: true,
-      desc: '年節期間坐月子的媽媽，不用麻煩家人張羅。', age: '' },
 
     // ── 寶寶粥・泥 ──
     { id: 'A', cat: 'meal', name: '寶寶泥', spec: '每組 2 包・80g／包', unit: '組', price: 140, temp: 'frozen', art: 'puree', age: '4 個月以上', season: '無調味', veg: true, brand: '芽米寶貝', tag: '第一口',
@@ -137,12 +137,10 @@ window.BDM = {
       desc: '輕巧好收納，來店取貨、裝寶寶用品都方便。' },
 
     // ── 媽媽養生（自家，示意）──
-    { id: 'mm-chicken', cat: 'mama', name: '滴雞精', spec: '10 入', unit: '盒', price: 980, temp: 'frozen', art: 'bottle', own: true, todo: true, age: '',
-      desc: '孕期、產後、哺乳期補充。' },
-    { id: 'mm-8more', cat: 'mama', name: '8more 白木耳飲', spec: '單瓶', unit: '瓶', price: 45, temp: 'ambient', art: 'drink', own: true, todo: true, age: '',
-      desc: '店裡招牌，冰過更好喝。' },
-    { id: 'mm-confine', cat: 'mama', name: '孕期月子養生餐', spec: '單日份', unit: '日', price: 680, temp: 'frozen', art: 'pot', own: true, todo: true, age: '',
-      desc: '一天份湯品與主食，可預訂連續配送。' },
+    { id: 'mm-chicken', cat: 'mama', name: '滴雞精', spec: '10 入', unit: '盒', price: 980, temp: 'frozen', art: 'bottle', brand: '芽米寶貝', todo: true, age: '',
+      desc: '林口門市熱賣，冷凍保存，隔水加熱就能喝。' },
+    { id: 'mm-8more', cat: 'mama', name: '8more 白木耳飲', spec: '單瓶', unit: '瓶', price: 45, temp: 'ambient', art: 'drink', brand: '8more', todo: true, age: '',
+      desc: '林口門市引進的白木耳飲，冰過更好喝。' },
     // ── 淨水・好水（EVERPOLL 愛科濾淨，林口門市代理）──
     { id: 'EP-RO115AI', cat: 'water', name: '智能RO快煮壺', model: 'RO-115AI', spec: '桌上型・免安裝', unit: '台', price: 13800, temp: 'ambient', art: 'bottle', brand: 'EVERPOLL', img: 'assets/brands/everpoll/ro115ai.webp', age: '', tag: '免安裝',
       desc: '放在桌上就能用的 RO 快煮壺，不用打牆、不用接管線，租屋或不方便裝機的家庭也適合。' },
@@ -196,7 +194,7 @@ window.BDM = {
   brands: [
     { id: 'yummybaby', name: '芽米寶貝', logo: 'assets/yummybaby.svg', match: '芽米寶貝', desc: '嬰幼兒副食品專賣，寶寶泥、高湯粥、炊飯、米餅。林口門市為芽米寶貝經銷門市。' },
     { id: 'everpoll', name: 'EVERPOLL 愛科濾淨', logo: 'assets/brands/everpoll/logo.svg', match: 'EVERPOLL', desc: '台灣的淨水設備品牌，林口門市代理。飲水機、淨水器與沐浴除氯，挑適合家裡的一台。需要安裝的機型，請加官方 LINE 詢問。' },
-    { id: 'beedoo', name: '貝多媽媽', logo: 'assets/logo.svg', match: '貝多媽媽', desc: '林口門市自家商品：滴雞精、8more 白木耳飲、月子養生餐。' }
+    { id: 'beedoo', name: '貝多媽媽', logo: 'assets/logo.svg', match: '貝多媽媽', desc: '林口門市引進的選品：8more 白木耳飲，還有節慶組合。' }
   ],
 
   // 首頁上方推廣輪播（照順序輪播，link 是站內路徑）

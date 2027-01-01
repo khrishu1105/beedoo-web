@@ -136,7 +136,7 @@
     </article>`; };
   const V = {};
   // 首頁系列分段：每系列挑幾個有照片、可買的口味（輪流從各系列挑，避免全是同一系列）
-  const SERIES=[['meal','寶寶泥、蔬果與雞骨魚骨高湯粥，一包一餐，退冰加熱就能吃。'],['adv','13 個月以上，從粥進階到炊飯、燴料、烏龍麵，練習咀嚼。'],['snack','米餅、凍乾、肉鬆、貝果，出門帶著走，大人也能一起吃。'],['mama','滴雞精、白木耳飲、月子養生餐，給媽媽的補給。']];
+  const SERIES=[['meal','寶寶泥、蔬果與雞骨魚骨高湯粥，一包一餐，退冰加熱就能吃。'],['adv','13 個月以上，從粥進階到炊飯、燴料、烏龍麵，練習咀嚼。'],['snack','米餅、凍乾、肉鬆、貝果，出門帶著走，大人也能一起吃。'],['mama','滴雞精、白木耳飲，給媽媽的補給。']];
   function pickFlavors(cat,n){
     const qs=D.products.filter(p=>p.cat===cat&&!p.todo&&!p.soldOut&&p.art!=='bag').map(p=>{ const fs=flavorsOf(p);
       return fs.length?fs.filter(f=>!f.so&&FIMG(f.code)).map(f=>[p,f]):(p.img?[[p,null]]:[]); }).filter(q=>q.length);
@@ -242,7 +242,7 @@
         <div><div class="en" style="font-family:var(--round);letter-spacing:.14em;font-size:14px;color:var(--rose-d)">KEEP ＆ DELIVERY</div>
           <h2>你寄餐，我外送</h2>
           <p>寄餐買 40 組送 8 組，再送 3 次免費週四外送。買起來放在門市冷凍庫，想吃再拿，不佔家裡冰箱。</p>
-          <p class="hint" style="color:var(--ink-2)">寄餐購買限林口門市</p></div>
+          <p class="hint" style="color:var(--ink-2)">限芽米寶貝冷凍副食品，寄放與領取都在林口門市</p></div>
         <div class="promo-num"><span class="num">40</span><i>贈</i><span class="num">8</span></div>
       </div></div>
     </section>
@@ -314,11 +314,11 @@
 
   V.faq = () => `<div class="faq">${[
     ['冷凍商品怎麼寄？','冷凍商品走黑貓低溫宅配，運費 $200，滿 $2,000 免運；常溫商品宅配 $120（滿 $1,200 免運），超商取貨 $70（滿 $999 免運）。也可以到林口門市自取，不收運費。'],
-    ['寄餐 40 贈 8 怎麼算？','寄餐買 40 組送 8 組，再送 3 次免費週四外送。寄餐購買限林口門市，線上下單時選「寄餐」即可。'],
-    ['什麼是寄餐？','一次買多比較划算，但家裡冰箱放不下？可以先寄放在門市冷凍庫，之後分次來拿。登入會員就能看到剩幾包、什麼時候到期。'],
-    ['我是門市會員，線上要重新註冊嗎？','不用。用 LINE 登入後輸入手機號碼，收到簡訊驗證碼確認是本人，就會自動帶入店裡的會員資料與點數。'],
+    ['寄餐 40 贈 8 怎麼算？','寄餐買 40 組送 8 組，再送 3 次免費週四外送。限芽米寶貝冷凍副食品，可以到店買，也可以線上下單時選「寄餐」，寄放和領取都在林口門市。'],
+    ['什麼是寄餐？','一次買多比較划算，但家裡冰箱放不下？可以先寄放在門市冷凍庫，之後分次來拿。還剩幾組，目前請直接問門市。'],
+    ['我是門市會員，線上要重新註冊嗎？','用 LINE 登入就可以，不用另外註冊。門市的點數和寄餐餘額還沒接到網站，想查請直接問門市。'],
     ['年前最晚什麼時候下單？','冷凍宅配 1/28 收單（以物流公告為準），門市自取與林口外送可以再晚一點，請留意 LINE 公告。'],
-    ['食品可以退換貨嗎？','食品依法不適用七天鑑賞期。如果收到時有瑕疵或退冰，請拍照並在 24 小時內透過 LINE 聯絡我們。']
+    ['食品可以退換貨嗎？','冷凍食品離開冷凍就不能再賣，所以不接受因為口味或喜好退貨。收到時有瑕疵、退冰或送錯，請拍照並在 24 小時內用 LINE 聯絡我們，我們會換新或退款。淨水器和二手商品的規則，請看頁面最下方的「購物說明」。']
   ].map(([q,a])=>`<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`;
 
   V.shop = (catId) => {
@@ -328,7 +328,7 @@
     setMeta(c?`${c.name}｜芽米寶貝林口門市・貝多媽媽`:'全部商品｜芽米寶貝林口門市・貝多媽媽', c?`${c.name}：${c.desc}。林口門市自取、外送、冷凍宅配。`:null);
     return `<div class="page"><div class="wrap">
       <div class="crumb"><a href="./">首頁</a> / ${c?esc(c.name):'全部商品'}</div>
-      <h1>${c?esc(c.name):'全部商品'}</h1><p style="color:var(--ink-2);margin:0 0 26px">${c?esc(c.desc):'芽米寶貝林口門市全品項，加上自家媽媽養生商品'}</p>
+      <h1>${c?esc(c.name):'全部商品'}</h1><p style="color:var(--ink-2);margin:0 0 26px">${c?esc(c.desc):'芽米寶貝林口門市全品項，加上媽媽養生商品'}</p>
       <div class="filters">
         <a class="chip ${!c?'on':''}" href="shop/">全部</a>
         ${D.categories.map(x=>`<a class="chip ${c&&c.id===x.id?'on':''}" href="shop/${x.id}/">${esc(x.name)}</a>`).join('')}
@@ -375,7 +375,7 @@
             <button class="btn btn-rose" id="addBtn" style="flex:1" ${p.soldOut?'disabled':''}>${p.soldOut?'目前售完':'加入購物車'}</button>
           </div>`}
           ${p.install?`<div class="note inst-note"><b>這台需要安裝</b><br>安裝時間與地點，請加官方 LINE 詢問。${D.store.lineUrl?`<a class="btn btn-line btn-sm" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">加官方 LINE 詢問安裝</a>`:''}</div>`:''}
-          ${p.temp==='frozen'?`<div class="note">冷凍商品可以選「寄餐」：40 組贈 8 組，放門市冷凍庫分次拿，再送 3 次週四外送。</div>`:''}
+          ${p.temp==='frozen'&&['meal','adv'].includes(p.cat)?`<div class="note">可以選「寄餐」：一次買滿 40 組送 8 組，放門市冷凍庫分次拿，再送 3 次週四外送。</div>`:''}
           ${(p.cat==='meal'||p.cat==='adv')?`<div class="note" style="background:#fff;border:1.5px solid var(--line)"><b>小提醒</b><br>${esc(D.tips)}</div>`:''}
         </div>
       </div>
@@ -391,7 +391,7 @@
   if(/[?&]paytest=1/.test(location.search)) ss.set('bdm-paytest',true);
   const PAYON=()=>!!(S.on&&coGrp()!=='used'&&(D.live.pay||ss.get('bdm-paytest',false)));
   const PAY_OPTS=()=>PAYON()?[['card','信用卡一次付清','Visa／Master／JCB，在綠界付款頁輸入，本站不經手卡號'],['atm','ATM 轉帳','綠界給你一組專屬帳號，轉帳後自動確認'],['store','到店付款','門市自取、寄餐，來店時再付']]
-    :[['store','到店或取貨時付款','門市自取、寄餐在店裡付；外送、宅配由門市跟你確認'],['transfer','轉帳','送出後門市會用 LINE 或電話給你帳號']];
+    :[['store','到店或取貨時付款','只限門市自取和寄餐'],['transfer','轉帳','送出後門市會用 LINE 或電話給你帳號，收到款項才出貨']];
   const ONLINE=k=>k==='card'||k==='atm';
   V.checkout = () => {
     setMeta('結帳｜貝多媽媽');
@@ -422,7 +422,7 @@
             <div id="cvsField" hidden><div class="row2"><div class="field"><label for="f-cvs">超商</label><select id="f-cvs"><option>7-ELEVEN</option><option>全家</option></select></div>
               <div class="field"><label for="f-cvs-store">取貨門市</label><input id="f-cvs-store" maxlength="30" placeholder="例如：林口文化門市"></div></div>
               <div class="field"><label for="f-cvs-no">門市店號（知道的話填）</label><input id="f-cvs-no" inputmode="numeric" maxlength="8"></div></div>
-            <div class="field"><label for="f-date">希望到貨日</label><input id="f-date" type="date"></div>
+            <div class="field"><label for="f-date">希望取貨或到貨日</label><input id="f-date" type="date" min="${new Date(Date.now()+8*3600e3).toISOString().slice(0,10)}"></div>
             <div class="field"><label for="f-note">備註</label><textarea id="f-note" maxlength="200" placeholder="例如：送禮請不要放價格單"></textarea></div>
           </div>
           ${S.on?`<div class="panel"><h2><span class="n">3</span>付款方式</h2><div class="opts" id="payOpts">
@@ -441,6 +441,7 @@
             <div class="sum-row"><span>運費</span><span class="num" id="shipFee"></span></div>
             <div class="sum-row total"><span>合計</span><span class="num" id="grand"></span></div>
             ${S.on?`<button class="btn btn-rose btn-block" type="submit" id="coSubmit">送出訂單</button>
+            <p class="hint" style="margin:10px 0 0">送出代表同意<a href="guide/" target="_blank" rel="noopener" style="color:var(--rose-d)">購物說明與服務條款</a>${items.some(({p})=>p.temp==='frozen')?'。冷凍食品不接受因口味或喜好退貨':''}。</p>
             <p class="hint" id="coHint" style="margin:12px 0 0">${g==='used'?`現在不用付款。賣家約 ${D.consign.deliverDays} 天內送到門市，店員檢查過會通知你。`:'送出後門市會用 LINE 或電話跟你確認取貨與付款，現在不會扣款。'}</p>
             ${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||''))?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">有問題先問官方 LINE</a>`:''}`:`<button class="btn btn-rose btn-block" type="submit">複製訂單</button>
             <a class="btn btn-ghost btn-block" style="margin-top:12px" href="tel:${D.store.phone.replace(/-/g,'')}">打電話訂購 ${esc(D.store.phone)}</a>${(/^https:\/\/(lin\.ee|line\.me)\//.test(D.store.lineUrl||'')?D.store.lineUrl:'')?`<a class="btn btn-line btn-block" style="margin-top:12px" href="${esc(D.store.lineUrl)}" target="_blank" rel="noopener">開啟 LINE 傳給門市</a>`:''}`}
@@ -454,20 +455,19 @@
   const feeLabel=k=>{ const s=D.shipping[k]; if(s&&s.todo) return '門市確認'; const v=feeFor(k); return v?`$${v}`:'免運'; };
   function updateCheckout(){
     const f=$('#coForm'); if(!f) return;
-    $$('[data-fee]').forEach(el=>{el.textContent=feeLabel(el.dataset.fee);});
+    $$('[data-fee]').forEach(el=>{el.textContent=el.closest('.opt').classList.contains('disabled')?'':feeLabel(el.dataset.fee);});
     const k=(f.querySelector('[name=ship]:checked')||{}).value; ss.set('bdm-ship',k);
     const fee=feeFor(k); $('#shipFee').textContent=feeLabel(k); $('#grand').textContent=`$${money(subtotal()+fee)}`;
     $('#addrField').hidden = (k==='pickup'||k==='keep'||k==='cvs'); $('#cvsField').hidden = k!=='cvs';
     updatePay();
   }
   function updatePay(){
-    if(!PAYON()) return;
-    const k=($('[name=ship]:checked')||{}).value, home=(D.shipping[k]||{}).group==='home', st=$('[name=pay][value=store]');
+    const on=PAYON(), used=coGrp()==='used', k=($('[name=ship]:checked')||{}).value, home=(D.shipping[k]||{}).group==='home', st=$('[name=pay][value=store]');
     if(st){ st.disabled=home; st.closest('.opt').classList.toggle('disabled',home);
-      if(home&&st.checked) $('[name=pay][value=card]').checked=true; }
+      if(home&&st.checked) $(`[name=pay][value=${on?'card':'transfer'}]`).checked=true; }
     const pay=($('[name=pay]:checked')||{}).value, btn=$('#coSubmit'), hint=$('#coHint');
     if(btn&&!btn.disabled) btn.textContent=ONLINE(pay)?'前往付款':'送出訂單';
-    if(hint) hint.textContent=ONLINE(pay)?'下一步會到綠界付款頁，付款全程加密，本站不經手卡號。':'送出後門市會用 LINE 或電話跟你確認，現在不會扣款。';
+    if(hint) hint.textContent=ONLINE(pay)?'下一步會到綠界付款頁，付款全程加密，本站不經手卡號。':used?`現在不用付款。賣家約 ${D.consign.deliverDays} 天內送到門市，店員檢查過會通知你${home?'轉帳，收到款項就寄出':'付款取貨'}。`:home?'宅配和超商要先轉帳。送出後門市會給你帳號，收到款項後約 3 個工作天內出貨。':'送出後門市會用 LINE 或電話跟你確認，現在不會扣款。';
   }
   document.addEventListener('change',e=>{ if(e.target.name==='ship') updateCheckout(); if(e.target.name==='pay') updatePay();
     if(e.target.name==='flv'){ const p=byId(CUR.arg); $('#pdPrice').textContent=money(priceOf(p,e.target.value)); const im=$('#pdPic img.photo'), u=FIMG(e.target.value); if(im&&u) im.src=u; } });
@@ -662,6 +662,20 @@
       ${sec('你的權利',`<p style="color:var(--ink-2)">你可以隨時要求查詢、更正或刪除你的資料，或不要再收到 LINE 提醒。在官方 LINE 直接告訴我們，或打電話 ${esc(D.store.phone)}。封鎖官方 LINE 帳號也會停止所有通知。</p>`)}
       ${sec('資料放在哪裡',`<p style="color:var(--ink-2)">網站資料存放在 Supabase 雲端資料庫（新加坡機房），全程加密傳輸，只有門市授權的人員能在後台查看。</p>`)}
     </div></div>`; };
+  // 購物說明＋服務條款（頁尾兩個連結都到這頁）
+  V.guide = () => { setMeta('購物說明與服務條款｜貝多媽媽 芽米寶貝林口門市','付款、運費、出貨時間、退換貨、寄餐與換齡二手市集的規則。');
+    const sec=(t,L,id)=>`<h2${id?` id="${id}"`:''} style="font-size:20px;margin:30px 0 8px;scroll-margin-top:110px">${t}</h2><ul style="color:var(--ink-2);display:grid;gap:6px;margin:0;padding-left:20px">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`, sh=D.shipping, fee=s=>`$${s.fee}，滿 $${money(s.freeOver)} 免運`;
+    return `<div class="page"><div class="wrap" style="max-width:760px"><div class="crumb"><a href="./">首頁</a> / 購物說明與服務條款</div><h1>購物說明與服務條款</h1>
+      <p style="color:var(--ink-2)">有任何問題，用官方 LINE 或打 <a href="tel:${D.store.phone.replace(/-/g,'')}">${esc(D.store.phone)}</a> 問我們，營業時間${esc(D.store.hours)}。</p>
+      ${sec('付款',['<b>門市自取、寄餐</b>：到店付款，也可以先轉帳。','<b>宅配、超商取貨</b>：請先轉帳，我們收到款項才出貨，沒有貨到付款。','送出訂單後，門市會用 LINE 或電話跟你確認內容，並告訴你轉帳帳號。確認之前請不要先匯款。'])}
+      ${sec('運費與出貨',[`<b>冷凍宅配</b>：${fee(sh.frozen)}，只送台灣本島。`,`<b>常溫宅配</b>：${fee(sh.ambient)}。`,`<b>超商取貨</b>：${fee(sh.cvs)}，只限常溫商品。`,'<b>門市自取</b>：免運費，備好會通知你。','有現貨的，收到款項後 3 個工作天內出貨。缺貨、連假或天氣影響會另外通知你。','冷凍商品收到後請馬上放冷凍庫。'])}
+      ${sec('食品退換貨',['冷凍食品離開冷凍就不能再賣給別人，所以不接受因為口味、喜好或個人體質退貨。購買前有疑問，歡迎先問我們。','收到時如果有瑕疵、退冰、破損、數量不對或送錯，請先拍照，<b>24 小時內</b>用官方 LINE 傳給我們，附上訂單編號。確認後我們會換新或退款，運費由我們負擔。','收到後沒有放冷凍而退冰的，沒辦法退換。'],'returns')}
+      ${sec('淨水器等非食品退換貨',['宅配或超商取貨，收到後 7 天內可以退貨。7 天是讓你檢查商品，不是試用，請保持商品、配件和包裝完整。','需要安裝的機型，請確認要留下來再安排安裝。','商品有瑕疵或送錯，運費由我們負擔。'])}
+      ${sec('寄餐',[`一次買滿 ${D.keepPromo.buy} 組送 ${D.keepPromo.free} 組，再送 ${D.keepPromo.freeDelivery} 次免費週四外送。沒滿 ${D.keepPromo.buy} 組也可以寄放，但沒有送。`,'限芽米寶貝冷凍副食品，寄放和領取都在林口門市。','還剩幾組，目前請直接問門市。'])}
+      ${sec('換齡二手市集：買家',[`東西平常在賣家家裡，有人下單後，賣家約 ${D.consign.deliverDays} 天內送到林口門市，店員檢查過才通知你付款取貨。`,'賣家沒送來，或狀況跟照片、說明不一樣，訂單會取消，不會跟你收錢。',...D.consign.returns.map(esc)],'used')}
+      ${sec('換齡二手市集：賣家',['食品、安全座椅、嬰兒床、被召回的商品、仿冒品和貼身衣物不收。','東西要乾淨、功能正常，瑕疵要拍照並寫清楚。','手續費和付款方式寫在申請表上，看過並同意才會送出。','商品說明和照片裡請不要放聯絡方式，買家的問題由門市轉達。'])}
+      ${sec('服務條款',['本網站由貝多行銷有限公司經營，統一編號 82864762，負責人胡志強，地址'+esc(D.store.address)+'。','送出訂單後，門市確認才算成立。商品售完、價格明顯標錯或資料不完整時，我們會通知你並取消，已付的款項全額退還。','商品照片因為螢幕和拍攝光線，顏色可能跟實品有一點差異。','你的個人資料怎麼使用，請看<a href="privacy/" style="color:var(--rose-d);font-weight:700">隱私權政策</a>。','這些規則不影響你依消費者保護法享有的權利。','最後更新：2027 年 1 月 1 日。'],'terms')}
+    </div></div>`; };
   V.notfound = () => { setMeta('找不到這一頁｜貝多媽媽'); return `<div class="page"><div class="wrap auth"><div class="auth-mark">${LOGO_MARK}</div><h1>找不到這一頁</h1><a class="btn btn-rose" href="./">回首頁</a></div></div>`; };
 
   /* ───────── SEO（原型；正式版由伺服器端輸出）───────── */
@@ -690,7 +704,7 @@
   }
   function route(){
     const {r,arg,rel}=CUR=parsePath();
-    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='privacy'? V.privacy() : r==='menu'? (V.menu(arg)||V.notfound()) : r==='secondhand'? V.secondhand(arg) : V.notfound();
+    const view = !r? V.home() : r==='shop'? V.shop(arg) : r==='products'? V.product(arg) : r==='checkout'? V.checkout() : r==='member'? V.member() : r==='store'? V.store() : r==='list'? V.list() : r==='brands'? V.brand(arg) : r==='privacy'? V.privacy() : r==='guide'? V.guide() : r==='menu'? (V.menu(arg)||V.notfound()) : r==='secondhand'? V.secondhand(arg) : V.notfound();
     if(!r) setMeta();
     setCanonical(rel, r==='checkout'||r==='member'||view===null);
     if(r!=='products'){ const s=$('#ld-product'); if(s) s.remove(); }
